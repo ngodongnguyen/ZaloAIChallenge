@@ -7,6 +7,7 @@ holdout ids excluded, WER on the same 150 holdout clips).
   python train/gipformer_ft.py --holdout cache/holdout_all.txt --out models/gipformer_ft            # train
   python train/gipformer_ft.py --holdout cache/holdout_all.txt --model-dir models/gipformer_ft \\
          --dump out/asr_gipformer_ft_holdout.jsonl                                                  # transcripts for infer.py --asr-cache
+  python train/gipformer_ft.py --epochs 14 --out models/gipformer_final                              # all audio, for the submission
 
 Targets are the gold text in spoken form (src/vinum.py: digits read out, punctuation dropped), upper-cased like the model's
 own output. Loss, optimizer (ScaledAdam), schedule (Eden) and batch-count handling follow icefall zipformer/finetune.py."""
@@ -156,7 +157,8 @@ def main():
     ap.add_argument("--icefall-dir", default=str(Path.home() / "icefall"))
     ap.add_argument("--root", default="data")
     ap.add_argument("--split", default="train")
-    ap.add_argument("--holdout", required=True)
+    ap.add_argument("--holdout", default=None, help="ids to leave out of training and score on; omit to train on ALL audio (the submission model; "
+                    "the reported WER is then on 150 training clips, only a sanity check, and the last epoch is saved)")
     ap.add_argument("--model-dir", default=None, help="folder with model.pt, bpe.model, tokens.txt (default: download Gipformer 1.5)")
     ap.add_argument("--out", default="models/gipformer_ft")
     ap.add_argument("--epochs", type=int, default=8)
@@ -222,7 +224,7 @@ def main():
 
     base = Path(args.root) / args.split
     rows = [json.loads(l) for l in open(base / f"{args.split}.jsonl", encoding="utf-8")]
-    hold = set(open(args.holdout).read().split())
+    hold = set(open(args.holdout).read().split()) if args.holdout else set()
 
     if args.dump:  # transcripts in the style the LLM saw in training: lower case, capital first letter, final dot
         Path(args.dump).parent.mkdir(parents=True, exist_ok=True)
@@ -236,7 +238,7 @@ def main():
         print("wrote", args.dump)
         return
 
-    val = [(base / r["audio"], r["audio_text"]) for r in rows if r["id"] in hold]
+    val = [(base / r["audio"], r["audio_text"]) for r in rows if not hold or r["id"] in hold]
     random.Random(0).shuffle(val)  # same 150 clips as train/asr_finetune.py and scripts/gipformer_wer.py
     val = val[: args.eval_n]
 
@@ -306,7 +308,7 @@ def main():
                 run = 0.0
         a, b = wer()
         print(f"epoch {ep} WER: {a:.3f}  (no-digit clips: {b:.3f})", flush=True)
-        if a < best:
+        if a < best or not hold:  # without a holdout there is nothing to pick the epoch by: keep the last
             best = a
             out = Path(args.out)
             out.mkdir(parents=True, exist_ok=True)
