@@ -89,3 +89,55 @@ def spoken(text):
     s = NUMBER.sub(_sub_number, s)
     s = re.sub(r"[^\w\s]|_", " ", s)
     return " ".join(s.split())
+
+
+_VAL = {"không": 0, "một": 1, "mốt": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5, "lăm": 5, "sáu": 6, "bảy": 7, "tám": 8, "chín": 9}
+_MULT = {"nghìn": 1000, "ngàn": 1000, "triệu": 1000000, "tỷ": 1000000000}
+_NUMWORDS = set(_VAL) | set(_MULT) | {"mười", "mươi", "trăm", "linh", "lẻ"}
+
+
+def _value(words):
+    total = g = pend = 0
+    for w in words:
+        if w in _VAL:
+            pend = _VAL[w]
+        elif w == "mười":
+            g += 10
+        elif w == "mươi":
+            g += pend * 10
+            pend = 0
+        elif w == "trăm":
+            g += pend * 100
+            pend = 0
+        elif w in _MULT:
+            total += (g + pend) * _MULT[w]
+            g = pend = 0
+    return total + g + pend
+
+
+def _write(words, n):
+    last = words[-1]
+    if last in _MULT:
+        m = _MULT[last]
+        if n % m == 0:
+            return f"{n // m} {last}"
+    return f"{n:,}".replace(",", ".") if n >= 10000 else str(n)
+
+
+def digitize(text):
+    """Inverse of spoken() for big numbers only: 'một trăm hai mươi bảy triệu' -> '127 triệu', 'hai triệu' -> '2 triệu'.
+    Runs of number words without trăm/nghìn/triệu/tỷ ('chín giờ', 'mười tám') are left as they are."""
+    toks = text.split(" ")
+    out, i = [], 0
+    while i < len(toks):
+        j = i
+        while j < len(toks) and toks[j].lower() in _NUMWORDS:
+            j += 1
+        run = [t.lower() for t in toks[i:j]]
+        if run and any(w in _MULT or w == "trăm" for w in run):
+            out.append(_write(run, _value(run)))
+            i = j
+        else:
+            out.append(toks[i])
+            i += 1
+    return " ".join(out)
