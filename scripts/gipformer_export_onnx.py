@@ -28,6 +28,11 @@ def main():
     from scaling_converter import convert_scaled_to_non_scaled
     from train import add_model_arguments, get_model, get_params
 
+    # torch 2.8 re-traces the encoder to check it and aborts (TracingCheckError) because the two graphs differ only in value numbering;
+    # the exported files are validated by WER (scripts/gipformer_wer.py) instead
+    _trace = torch.jit.trace
+    torch.jit.trace = lambda *a, **kw: _trace(*a, check_trace=False, **kw)
+
     spec = importlib.util.spec_from_file_location("icefall_export_onnx", icefall_dir / "egs/librispeech/ASR/zipformer/export-onnx.py")
     ex = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ex)
