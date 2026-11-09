@@ -3,6 +3,13 @@
 Rules chung cho mọi agent làm việc trong repo này (Codex, Claude Code, Antigravity `agy`, DeepSeek Harness `dsh`).
 Cuộc thi có 2 track: **LifeMate** (track 1) và **DataMate** (track 2).
 
+## Ủy quyền thường trực cho agent
+
+**Quy ước user ngày 2026-11-09 — áp dụng cho workspace này:** user đồng ý thường trực để Codex, Claude Code và Antigravity (`agy`) phối hợp hoặc được dùng cho các task trong repo; không cần xin lại quyền sử dụng AGY hay gửi phần nội dung repo liên quan đến task cho AGY/Gemini ở mỗi task. Chỉ chia sẻ nội dung cần thiết cho task; không gửi secret, token, API key hay thông tin đăng nhập. Tiếp tục tuân thủ sandbox, quy trình approval và các quy tắc AGY khác; không dùng `--dangerously-skip-permissions`.
+
+- Quyền này có hiệu lực cho đến khi user thay đổi hoặc thu hồi.
+- User tự thực hiện mọi thao tác nộp bài / submit Public LB; agent không submit thay user.
+
 ## Cách gửi input Kaggle cho user (bắt buộc)
 
 Quy ước user yêu cầu ngày 2026-11-02, áp dụng cho **Codex, Claude Code, DeepSeek Harness (`dsh`) và Antigravity (`agy`)**:
@@ -171,6 +178,16 @@ Mỗi track **một file** `.vscode/history_plan/<track>.md`. Áp dụng cho Cod
 - Mỗi lần chạy trên Kaggle (kể cả hỏng) = **một dòng** trong bảng Runs; nộp Public LB = một dòng trong bảng nộp. Quy ước `run_id` và account bí danh `acc<N>`: xem `.vscode/history_plan/README.md`.
 - Kết luận đã kiểm chứng → một dòng trong mục "Đã xác nhận" (ngày + run_id/nguồn).
 - **Không tạo file mới** cho plan, run card, snapshot; không tạo lại thư mục `planning-research/`. Bản cũ xem bằng `git log -p`.
+
+## Chấm tạm khi hết quota nộp Public LB (LifeMate)
+
+Quy ước user ngày 2026-11-08, áp dụng cho Codex, Claude Code, `agy`, `dsh`:
+
+- **Chỉ chấm khi user yêu cầu.** Mặc định user chấm bằng hệ thống BTC; không tự chấm bằng bản API, kể cả khi biết đã hết quota.
+- Khi user yêu cầu (thường lúc đã hết 5 lượt nộp trong ngày), chấm tạm submission SLM bằng bản API **user chỉ định** (các bản API vẫn đang được cập nhật; không tự chọn bản mới nhất) làm đáp án, với scorer local (hash gate + call F1).
+- Đây là **ước lượng**, không phải nhãn thật: bản API vẫn sai vài phần trăm. Chấm kèm một bản SLM đã có LB thật để xem chênh lệch, báo chênh lệch cặp + CI95, và ghi vào `.vscode/history_plan/<track>.md` là "ước lượng tạm bằng bản API vX".
+- Chỉ dùng để biết sớm bản nào nhiều khả năng cao hơn. Có quota thì vẫn nộp để lấy điểm LB thật; quyết định cuối theo LB.
+- **Không** dùng đáp án API để train, sinh dữ liệu train, hay dò hàng loạt biến thể / siêu tham số cho giải pháp SLM (spec Track 1 mục 6.3 cấm gán nhãn public_test để huấn luyện hay tinh chỉnh).
 
 ## Tra cứu model và paper (MCP có sẵn ở cả 4 agent)
 
