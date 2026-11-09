@@ -34,7 +34,7 @@ warnings.filterwarnings("ignore", category=UserWarning)
 os.environ.setdefault("GIT_PYTHON_REFRESH", "quiet")
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-from vinum import spoken  # noqa: E402
+from vinum import digitize, spoken  # noqa: E402
 
 REPO = "g-group-ai-lab/gipformer1.5-68M-rnnt"
 SR = 16000
@@ -233,7 +233,7 @@ def main():
             for i in range(0, len(todo), 8):
                 chunk = todo[i:i + 8]
                 for (sid, _), t in zip(chunk, transcribe([read_audio(p) for _, p in chunk])):
-                    t = t.lower()
+                    t = digitize(t.lower())  # same steps and order as src/asr.py, so cache and live ASR give identical text
                     f.write(json.dumps({"id": sid, "text": t[:1].upper() + t[1:] + "."}, ensure_ascii=False) + "\n")
         print("wrote", args.dump)
         return
