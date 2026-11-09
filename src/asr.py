@@ -17,6 +17,34 @@ class ASR:
         self.pipe = None
         self.prompt = open(os.environ["ASR_PROMPT_FILE"], encoding="utf-8").read().strip() if os.environ.get("ASR_PROMPT_FILE") else None
 
+    def _is_gipformer(self):
+        d = Path(self.model_name)
+        return d.is_dir() and any((d / f).exists() for f in ("encoder.onnx", "encoder.int8.onnx"))
+
+    def _load_gipformer(self):
+        """Fine-tuned Gipformer exported by scripts/gipformer_export_onnx.py (sherpa-onnx, CPU)."""
+        import sherpa_onnx
+        d = Path(self.model_name)
+        suffix = ".int8.onnx" if os.environ.get("GIPFORMER_INT8") == "1" else ".onnx"
+        self.sherpa = sherpa_onnx.OfflineRecognizer.from_transducer(
+            encoder=str(d / f"encoder{suffix}"), decoder=str(d / f"decoder{suffix}"), joiner=str(d / f"joiner{suffix}"),
+            tokens=str(d / "tokens.txt"), num_threads=int(os.environ.get("GIPFORMER_THREADS", "4")), sample_rate=16000,
+            feature_dim=80, decoding_method="modified_beam_search")
+
+    def _transcribe_gipformer(self, wav_path):
+        import soundfile as sf
+        from vinum import digitize
+        if getattr(self, "sherpa", None) is None:
+            self._load_gipformer()
+        audio, sr = sf.read(str(wav_path), dtype="float32")
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        stream = self.sherpa.create_stream()
+        stream.accept_waveform(sr, audio)
+        self.sherpa.decode_stream(stream)
+        t = digitize(stream.result.text.strip().lower())  # the model speaks numbers out; the LLM was trained on digits
+        return t[:1].upper() + t[1:] + "." if t else t  # the LLM saw sentence case with a final dot, not the model's ALL CAPS
+
     def _load(self):
         import torch
         from transformers import pipeline
@@ -55,6 +83,8 @@ class ASR:
     def transcribe(self, wav_path, sample_id=None):
         if sample_id is not None and sample_id in self.cache:
             return self.cache[sample_id]
+        if self._is_gipformer():
+            return self._transcribe_gipformer(wav_path)
         if self.pipe is None:
             self._load()
         import soundfile as sf
