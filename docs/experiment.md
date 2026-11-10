@@ -288,3 +288,39 @@ Mục "Trạng thái": `done` / `running` / `planned` / `aborted`.
 
 ## E28: đo teacher Qwen3.5-9B trên 187 mẫu unseen
 - 9B (4-bit, think, few-shot 3, transcript gold) đạt 0.5542 (tool-call 0.6680, hash 135/187) so với 0.7385 của 4B 3 epoch trên cùng tập. Dưới ngưỡng dừng 0.70, nên không mở rộng chưng cất. Chuyển sang Docker. Chi tiết trong docs/result.md.
+
+## E29: TIME_HINT (bảng ngày/thứ + bảng phút đến mốc giờ)
+- Thêm `src/timehint.py`, cờ `TIME_HINT` (mặc định tắt). Train 1 epoch trên ai3 (9 giờ 7 phút): gold unseen 0.7493 so với 0.7525 (không hint, cùng 1 epoch): không tác dụng; 7/10 mẫu lỗi thời gian vẫn sai. Bỏ. Chi tiết trong docs/result.md. Thêm `--detail` cho `src/eval.py` (điểm từng mẫu).
+
+## E30: lỗi ASR giọng vùng + fine-tune ASR có tăng cường
+- 30/187 mẫu unseen đúng với transcript gold nhưng sai qua ASR, toàn lỗi giọng miền Trung (từ chuyên ngành, tên riêng, số). Thử `train/asr_finetune.py --speed 0.9,1.1 --specaug` (thêm cờ, mặc định tắt; thêm WER và lưu adapter mỗi epoch): WER holdout 0.101 so với 0.098, không giúp. Chi tiết trong docs/result.md.
+
+## E31: bỏ phiếu giữa 3 bản LLM (ngoại tuyến)
+- 3 bản gold unseen (151/150/151 hash đúng) bỏ phiếu cho 155/187 (+4 mẫu, ~+0.02), trần 168. Dưới ngưỡng 158, chi phí 3 lần suy luận: không theo. Chi tiết trong docs/result.md.
+
+## E32: Gipformer 1.5 thay/ghép với PhoWhisper
+- Gipformer zero-shot WER 0.165 (asr_ft 0.095); pipeline đầy đủ trên unseen: 0.3683 (chữ HOA) và 0.4871 (viết thường) so với 0.6054 của asr_ft. Trong 52 mẫu bất đồng, asr_ft đúng 71%; trần chọn hoàn hảo 145/187 so với 130, nhưng không có cách chọn. Dừng. Thêm `scripts/gipformer_wer.py`. Chi tiết trong docs/result.md.
+
+## E33: fine-tune Gipformer 1.5 trên âm thanh cuộc thi (icefall, `train/gipformer_ft.py`)
+- Dữ liệu: cùng clip train như `asr_finetune.py` (4134 clip, 5.6 giờ), loại holdout_all; nhãn là `vinum.spoken(gold).upper()` (chữ thường, không dấu câu, số đọc thành chữ, đúng kiểu model gốc). ScaledAdam + Eden, lr 0.0005, 8 epoch, fp16, SpecAugment, 15 phút trên ai1. Env conda `gip` riêng (k2/kaldifeat ghim torch 2.8.0), không đụng env `nguyennd`.
+- Suy luận: transcript viết thường + hoa đầu câu + dấu chấm cuối (E32), rồi `vinum.digitize` đổi số lớn thành chữ số ("một trăm hai mươi bảy triệu" thành "127 triệu"). Chạy `scripts/digitize_asr.py` trên cache `--asr-cache`.
+- Đo: WER 150 clip holdout; pipeline unseen 187 với LLM `para-q35e3`. Chi tiết trong docs/result.md.
+
+## E34: Gipformer-ft 15 epoch + trần ghép với asr_ft
+- Train 15 epoch (`models/gipformer_ft15`, 26 phút): WER tốt nhất 0.061 ở epoch 14 (0.065 ở epoch 8), bão hòa từ epoch 8. Pipeline unseen 187 với `digitize`: 0.6293 (132/187) so với 0.6054 (130/187) của `asr_ft`. Trần ghép hai ASR 152/187 nhưng chưa có cách chọn. Chi tiết trong docs/result.md.
+
+## E35: đóng gói Gipformer-ft thay PhoWhisper (ONNX, sherpa-onnx)
+- Train bản cuối `models/gipformer_final` trên toàn bộ audio (14 epoch, không holdout; WER 0.022 trên clip đã học chỉ là kiểm tra), xuất ONNX fp32 bằng `scripts/gipformer_export_onnx.py` (tắt `check_trace` vì torch 2.8 báo đồ thị khác nhau chỉ ở số thứ tự biến). `src/asr.py` dùng sherpa-onnx khi `ASR_MODEL` là thư mục có `encoder.onnx`, rồi viết thường, `vinum.digitize`, hoa đầu câu, thêm dấu chấm.
+- Kiểm chứng trên bản có holdout (`gipformer_ft15_onnx`): WER ONNX fp32 0.093 / 0.074 (clip không chữ số) khớp PyTorch 0.073; int8 kém hơn (0.101 / 0.081) nên không dùng; pipeline unseen qua `asr.py` đúng 0.6293 (132/187) như dùng `asr-cache`. Chi tiết trong docs/result.md.
+
+## E36: nộp bản Gipformer-ft (web)
+- `out/submission_gipfinal.jsonl` (ASR `gipformer_final_onnx`, LLM `lifemate-llm-para-q35e3`, `TIME_BUDGET_S=400`, 634 mẫu public_test): web **58.93**, so với 58.41 của `submission_para-q35e3.jsonl` (PhoWhisper `asr_final`). Chi tiết trong docs/result.md.
+
+## E37: LLM học thêm transcript Gipformer out-of-fold (3 epoch, `scripts/run_e37.sh`)
+- Cách làm: giống E19 (Qwen3.5-4B, 3 epoch, paraphrase x2, holdout loại) cộng transcript Gipformer out-of-fold làm quỹ đạo thêm cùng nhãn (`train/make_folds.py` chia 3 fold theo app, `scripts/gipformer_oof.sh`; WER fold 2 khoảng 0.064). Kết quả holdout unseen và bản nộp public_test: xem docs/result.md.
+- Kết quả web của E37 (`submission_gip-q35e3.jsonl`, ASR `gipformer_final_onnx`): **59.49**, so với 58.93 (`para-q35e3` + cùng ASR) và 58.41 (PhoWhisper). Chi tiết trong docs/result.md.
+
+## E38: từ chối sys.ask_missing_info cho tham số tuỳ chọn (ARG_FIXES=1)
+- Phân tích 60 mẫu tệ nhất của E37: lỗi phân tán (ngày/giờ khoảng 11, hỏi lại hay làm khoảng 10, điều kiện giá vàng khoảng 8, còn lại khoảng 31). Nhãn gold hỏi tham số bắt buộc ở 214/217 lần; 3 ngoại lệ là `rooms` (robot_vacuum.start) và `volume` (tv.control). Mô hình hỏi về tham số tuỳ chọn (train_1396, 1449: `delay_minutes`) nên bị từ chối một lần, kèm thông báo, rồi mô hình gọi tiếp.
+- Quy tắc thứ trong tuần (sửa ngày theo "thứ X") không làm: khớp gold 33/35 mẫu, nhưng chỉ sửa chắc chắn 1 mẫu và có thể làm hỏng 2/35.
+- Kết quả trong docs/result.md.
