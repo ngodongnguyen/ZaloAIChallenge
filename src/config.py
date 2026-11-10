@@ -14,6 +14,7 @@ MONEY_HINT = os.environ.get("MONEY_HINT", "1") == "1"  # E14: amounts restated i
 COND_HINT = os.environ.get("COND_HINT", "0") == "1"  # E18: code compares a spoken price threshold with the returned price; must match between training and inference
 TIME_HINT = os.environ.get("TIME_HINT", "0") == "1"  # E29: weekday/date table and minutes-until table from current_time; must match between training and inference
 RESULT_DIGEST =os.environ.get("RESULT_DIGEST", "0") == "1"  # E15: per-floor device summary in tool results; must match between training and inference
+ARG_FIXES = os.environ.get("ARG_FIXES", "0") == "1"  # E38: do not accept sys.ask_missing_info for optional parameters (gold asks for required ones in 214 of 217 cases)
 TIME_BUDGET_S = float(os.environ.get("TIME_BUDGET_S", 26.0))  # hard limit per sample is 30s on the A30; local runs on a slower GPU raise it
 
 

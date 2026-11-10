@@ -1,7 +1,7 @@
 import json
 import time
 
-from config import MAX_STEPS, TIME_BUDGET_S
+from config import ARG_FIXES, MAX_STEPS, TIME_BUDGET_S
 from prompt import allowed_names, call_msg, initial_messages, result_msg
 
 
@@ -41,6 +41,23 @@ def clean_args(args):
     return {k: v for k, v in args.items() if v not in ("", None, [], {})}
 
 
+# gold asks for rooms (robot_vacuum.start) and volume (tv.control) although the schema marks them optional: 3 of the 217 gold asks
+ASK_OK_OPTIONAL = {"rooms", "volume"}
+
+
+def optional_ask(args, tools):
+    """True when sys.ask_missing_info names only optional parameters of the tool: asking about those is (almost) never gold."""
+    t = tools.get(args.get("tool_name")) if isinstance(args, dict) else None
+    params = args.get("params") if isinstance(args, dict) else None
+    if not t or not isinstance(params, list) or not params:
+        return False
+    schema = t.get("parameters") or {}
+    if schema.get("x-one-of"):
+        return False
+    required = set(schema.get("required") or [])
+    return all(p not in required and p not in ASK_OK_OPTIONAL for p in params)
+
+
 def run_agent(env, item, transcript, catalog, llm, t0=None):
     """Drive the LLM/tool loop. Every executed call is logged by env itself."""
     t0 = t0 or time.time()
@@ -50,6 +67,8 @@ def run_agent(env, item, transcript, catalog, llm, t0=None):
     seen = {}
     per_tool = {}
     device_names = {}
+    tools = {t["name"]: t for a in catalog.get("apps", []) for t in a.get("tools", [])} if ARG_FIXES else {}
+    rejected_ask = 0
 
     for _ in range(MAX_STEPS):
         if time.time() - t0 > TIME_BUDGET_S:
@@ -67,6 +86,11 @@ def run_agent(env, item, transcript, catalog, llm, t0=None):
                 break
             messages.append({"role": "assistant", "content": json.dumps(action, ensure_ascii=False)})
             messages.append(result_msg({"ok": False, "error": f"tool không khả dụng: {name}"}))
+            continue
+        if ARG_FIXES and name == "sys.ask_missing_info" and optional_ask(args, tools) and rejected_ask < 1:
+            rejected_ask += 1  # once: answer with the schema fact, the model then calls the tool without the optional argument
+            messages.append(call_msg(name, args, thought))
+            messages.append(result_msg({"ok": False, "error": "chỉ có tham số tuỳ chọn, không cần hỏi lại: hãy gọi tool mà không có chúng"}))
             continue
         args = clean_args(args)
         key = (name, json.dumps(args, sort_keys=True, ensure_ascii=False))
