@@ -1,0 +1,8 @@
+# Same vLLM / torch as the Kaggle run behind LB 62.51 (vllm 0.32.0, torch 2.13.0+cu130)
+vllm==0.32.0
+torch==2.13.0
+sherpa-onnx
+soundfile
+librosa
+jupyterlab
+ipykernel

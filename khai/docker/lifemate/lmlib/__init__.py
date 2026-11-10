@@ -1,0 +1,1 @@
+"""LifeMate library embedded into the Kaggle notebooks (see build_notebooks.py)."""
