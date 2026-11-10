@@ -248,3 +248,10 @@ Lý do: model card báo WER tele-hard-middle 33.31 so với 59.44 của PhoWhisp
 | `ARG_FIXES=1` | **0.6172** | **0.7378** | 133/187 |
 - Quy tắc từ chối 0/217 lần hỏi đúng của gold trên train. Lợi ích +0.004 (khoảng một mẫu được cộng điểm một phần), nằm trong nhiễu, không có hại; bật mặc định trong `src/runtime_defaults.py` cho bản nộp.
 - Phân rã 60 mẫu tệ nhất: ngày/giờ khoảng 11, hỏi lại hay làm khoảng 10, điều kiện giá vàng khoảng 8, khác khoảng 31 (chọn nhầm đối tượng, gọi thừa, thiếu bước, nghe sai). Không nhóm nào sửa được bằng mã quá khoảng 1 mẫu.
+
+## E39: COND_HINT=1 chỉ ở lúc suy luận (holdout unseen 187, `gip-q35e3`, ASR `gipformer_ft15_onnx`, ARG_FIXES=1)
+| Cấu hình | điểm | tool-call | hash đúng |
+|---|---|---|---|
+| E38, COND_HINT=0 | **0.6172** | **0.7378** | 133/187 |
+| COND_HINT=1 (LLM chưa train với hint) | 0.6130 | 0.7287 | 133/187 |
+- Chênh -0.004, hash không đổi, trong nhiễu (±0.04). LLM chưa từng thấy hint nên không dùng được; muốn thử đúng phải train lại với `COND_HINT=1` (khoảng 13 giờ), hiện chưa làm. Giữ `COND_HINT=0`.

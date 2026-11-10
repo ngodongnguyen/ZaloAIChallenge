@@ -324,3 +324,7 @@ Mục "Trạng thái": `done` / `running` / `planned` / `aborted`.
 - Phân tích 60 mẫu tệ nhất của E37: lỗi phân tán (ngày/giờ khoảng 11, hỏi lại hay làm khoảng 10, điều kiện giá vàng khoảng 8, còn lại khoảng 31). Nhãn gold hỏi tham số bắt buộc ở 214/217 lần; 3 ngoại lệ là `rooms` (robot_vacuum.start) và `volume` (tv.control). Mô hình hỏi về tham số tuỳ chọn (train_1396, 1449: `delay_minutes`) nên bị từ chối một lần, kèm thông báo, rồi mô hình gọi tiếp.
 - Quy tắc thứ trong tuần (sửa ngày theo "thứ X") không làm: khớp gold 33/35 mẫu, nhưng chỉ sửa chắc chắn 1 mẫu và có thể làm hỏng 2/35.
 - Kết quả trong docs/result.md.
+
+## E39: COND_HINT=1 chỉ ở lúc suy luận (không train lại)
+- Giả thuyết: hint so ngưỡng giá vàng (`src/condition.py`) giúp rẽ nhánh đúng ngay cả khi LLM `gip-q35e3` chưa được train với hint.
+- Cấu hình: `ASR_MODEL=models/gipformer_ft15_onnx LLM_MODEL=models/lifemate-llm-gip-q35e3 MONEY_HINT=0 COND_HINT=1 RESULT_DIGEST=0 TIME_BUDGET_S=400`, holdout unseen 187. Kết quả trong docs/result.md: không có lợi.
