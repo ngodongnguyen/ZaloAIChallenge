@@ -13,7 +13,7 @@ REPO = `git rev-parse --show-toplevel`; BASE = `$REPO/synthetic-data-llm-generat
 3. Catalog/runtime có sẵn ở `$BASE/train/`. Nếu thiếu, chạy `python3 $TOOLS/bootstrap.py`: chỉ sao chép catalog và code simulator BTC, không đọc test episodes/state.
 4. Đọc schema và code app định dùng. Xem quy ước nhãn bằng `python3 $TOOLS/examples.py <tool> -k 5 --full`; công cụ này chỉ xuất train_fit. App mới không có ví dụ: suy từ schema/code và app tương tự.
 
-CẤM đọc `public_test.jsonl`, mọi `public_test_environment/`, audio test hoặc nhãn dev/holdout để sáng tác. Không mở trực tiếp train gốc; chỉ dùng examples.py. Không sinh dữ liệu cho flights/music/tv/fitness trừ khi user chỉ định rõ experiment riêng. Có thể dùng catalog của public, không dùng tình huống của public.
+CẤM dùng bất cứ thứ gì của public test (`public_test.jsonl`, `public_test_environment/`, `public_test_tools_catalog.json`, `public_test/zaic_tools`, audio test) và nhãn dev/holdout để sáng tác; chỉ sinh cho app có trong `train_tools_catalog.json` (giải đáp BTC 2026-11-10). Không mở trực tiếp train gốc; chỉ dùng examples.py. Không sinh dữ liệu cho flights/music/tv/fitness trừ khi user chỉ định rõ experiment riêng. Có thể dùng catalog của public, không dùng tình huống của public.
 
 ## 2. Lập các tình huống trong nhóm
 

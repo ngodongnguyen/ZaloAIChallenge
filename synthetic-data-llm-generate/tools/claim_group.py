@@ -24,24 +24,37 @@ OUT = Path(os.environ.get("SYN_OUT", ROOT / "train"))
 PARTS = OUT / "parts"
 UNSEEN = HOLDOUT  # chỉ sinh khi user chỉ định experiment riêng
 
-# Ưu tiên theo lỗi đo ở lm-sft-016 (xem README.md)
+# Chỉ app có trong train catalog (giải đáp BTC 2026-11-10: không dùng public test để sinh dữ liệu).
+# Ưu tiên theo nhóm lỗi dev (lm-sft-016, lm-B-033, lm-sft-087); g7–g36 cũ dựng trên catalog public đã bỏ.
 PLAN = [
-    ("g7", "banking, bill_payment, ewallet",
-     "lọc hoá đơn theo hạn + số tiền; chuyển tiền khi có 2 tài khoản; điều kiện theo số dư"),
-    ("g8", "calendar, reminders, alarm, tasks",
+    ("g40", "banking, bill_payment, ewallet, subscriptions",
+     "lọc hoá đơn/gói theo hạn + số tiền; chọn đúng tài khoản khi có 2; điều kiện theo số dư"),
+    ("g41", "calendar, reminders, alarm, tasks",
      "giờ tiếng Việt (kém, rưỡi, tối mai, thứ bảy tuần sau, trước giờ hẹn nửa tiếng); dời/huỷ nhiều sự kiện"),
-    ("g9", "contacts, sms, phone, chat_ott, email",
-     "tên gần giống → search rồi hỏi contact_id; nhắn nhiều người; đổi ý giữa chừng"),
-    ("g10", "smart_home, weather, notes",
-     "nhiều thiết bị cùng loại khác phòng; nếu trời mưa/nóng thì..."),
-    ("g11", "food_delivery, grocery, shopping_list, pantry, recipes",
-     "chuỗi 4–6 call: tra công thức → kiểm tủ → mua phần thiếu"),
-    ("g12", "ride_hailing, maps, public_transit, parking",
-     "địa chỉ nhà/công ty lấy từ user_profile; giờ đón tương đối"),
-    ("g13", "ecommerce, stocks, gold_price, fuel_price, translator",
-     "thiếu số lượng/mã → hỏi; huỷ/trả đơn theo điều kiện"),
-    ("g14", "habit_tracker, event_tickets, train_bus_tickets",
-     "history 4–12 cặp lượt, lượt cuối dùng ID từ kết quả đọc cũ; hỏi → thôi khỏi; được kết hợp app bất kỳ"),
+    ("g42", "contacts, sms, phone, chat_ott, email",
+     "tên gần giống → search rồi chọn đúng hoặc hỏi contact_id; nhắn nhiều người; đổi ý giữa chừng"),
+    ("g43", "smart_home, appliances, home_security, door_lock, robot_vacuum",
+     "nhiều thiết bị cùng loại khác phòng → đúng device_id; nếu trời mưa/nóng thì... (kèm weather)"),
+    ("g44", "food_delivery, shopping_list, ride_hailing, maps",
+     "lệnh có ≥3 hành động ghi; địa chỉ nhà/công ty từ user_profile; giờ đón tương đối"),
+    ("g45", "notes, medication, learning, library, loyalty, package_tracking",
+     "history 4–12 cặp lượt, lượt cuối dùng ID từ kết quả đọc cũ; hỏi đúng tham số bắt buộc còn thiếu, không hỏi tham số tuỳ chọn"),
+    ("g46", "weather, news, gold_price, fuel_price, exchange_rate, lottery, calculator",
+     "chỉ đọc / trả lời; empty: chitchat, app chưa cài, huỷ ý định giữa chừng → không gọi tool ghi"),
+    ("g47", "video_meeting, email, calendar, contacts",
+     "chuỗi nhiều app: tra lịch → tạo cuộc họp → mời/nhắn đúng người; điều kiện trùng lịch"),
+    ("g48", "home_energy, home_automation, household_chores, bike_rental, podcast_radio",
+     "app ít dữ liệu train: đọc schema kỹ, đủ tham số bắt buộc, lọc theo điều kiện"),
+    ("g49", "banking, ewallet, loyalty, subscriptions, bill_payment",
+     "thiếu thông tin → sys.ask_missing_info đúng tool và đúng tham số bắt buộc; không hỏi ID đã phân biệt được; không hỏi tham số tuỳ chọn"),
+    ("g50", "calendar, reminders, alarm, tasks, medication",
+     "giờ tương đối khó (kém, rưỡi, sau bữa tối, trước giờ hẹn X phút, cuối tuần này); lặp hằng ngày/tuần khi user nói rõ"),
+    ("g51", "contacts, sms, chat_ott, email, phone, video_meeting",
+     "≥3 hành động ghi gửi nhiều người; dùng lại ID đã đọc ở history; tên trùng → hỏi contact_id"),
+    ("g52", "smart_home, appliances, robot_vacuum, home_security, door_lock, home_energy",
+     "điều kiện theo trạng thái đọc được (đang bật thì tắt, cửa chưa khoá thì khoá); nhiều thiết bị cùng lệnh"),
+    ("g53", "food_delivery, shopping_list, maps, ride_hailing, package_tracking, loyalty",
+     "lọc/so sánh kết quả đọc (rẻ nhất, gần nhất, đơn đang giao, điểm đủ đổi); mơ hồ thì hỏi đúng tham số bắt buộc"),
 ]
 
 
@@ -86,10 +99,10 @@ def main() -> None:
     PARTS.mkdir(parents=True, exist_ok=True)
     taken = {int(m.group(1)) for p in PARTS.glob("g*.jsonl") if (m := re.fullmatch(r"g(\d+)\.jsonl", p.name))}
     if a.apps:
-        cands = [(f"g{k}", a.apps, a.focus) for k in range(max(taken | {14}) + 1, 10_000)]
+        cands = [(f"g{k}", a.apps, a.focus) for k in range(max(taken | {39}) + 1, 10_000)]
     else:
         cands = [x for x in PLAN if int(x[0][1:]) not in taken]
-        cands += [(f"g{k}", None, None) for k in range(max(taken | {14}) + 1, 10_000)]
+        cands += [(f"g{k}", None, None) for k in range(max(taken | {39}) + 1, 10_000)]
 
     # Only complete, atomic part files are read; the claim itself reserves its full ID range.
     used = used_ids()

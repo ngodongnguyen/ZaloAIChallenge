@@ -57,3 +57,5 @@ notebook-kaggle/**/kernel-metadata.json
 
 
 .env
+
+.agents/skills

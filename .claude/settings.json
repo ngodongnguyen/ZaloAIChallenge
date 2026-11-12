@@ -3,5 +3,33 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*kernels push*)",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/notebook-kaggle/check_internet.py\" --hook",
+            "timeout": 30,
+            "statusMessage": "Kiểm Internet On trước khi push..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/notebook-kaggle/check_internet.py\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

@@ -2,6 +2,14 @@
 
 File duy nhất của track: bảng run (cách làm → kết quả) + những gì đã biết. Quy ước: [README](README.md).
 
+## Đang chờ
+
+Experiment chưa khép lại (chờ Run, đang chạy, đã chạy nhưng chưa ghi kết quả, chờ điều kiện). Quy ước: [README](README.md#đang-chờ). Xong thì xóa dòng ở đây và cập nhật dòng trong bảng Runs.
+
+| run_id | Notebook (Kaggle `<owner>/<slug>`) | Trạng thái | Việc còn lại | Cập nhật |
+|---|---|---|---|---|
+| — | — | (trống) | — | 2026-11-10 |
+
 ## Runs
 
 Mỗi lần chạy (kể cả hỏng) một dòng, mới nhất ở cuối. Account chỉ ghi bí danh `acc<N>`.
@@ -30,6 +38,13 @@ Mỗi lần chạy (kể cả hỏng) một dòng, mới nhất ở cuối. Acco
 | dm-A-019-source-audit-public | 2026-11-03 | local | done | Bản riêng tại `notebook-kaggle/datamate/codex/`; sửa nhận diện NV, thu nợ đơn kỳ trước, năm ghi bằng chữ, so với năm ngoái và trạng thái đang vận chuyển; giữ sửa COD của dm-A-018 | Chạy lại cả 4 nhóm, 1000/1000 ID đúng thứ tự, 0 abstain; 10 regression qua; SQL độc lập khớp. Đổi đúng 9 đáp án so với bản lưu dm-A-017; SHA256 `62f5946be45e89e905a4444b853877a53c5e692de7ef9af0d28cd5a5c2caa41b` | User xác nhận PA 0.99400; tương ứng 997 đúng / 3 sai nếu chấm đủ 1000 câu; cả 9 sửa đổi mang lại +0.01800 PA |
 | dm-A-020-full-previous-month | 2026-11-03 | local | done | Rà soát 3 lỗi còn lại, sửa 2 lỗi có chứng cứ: so T6/2025 với đủ 31 ngày T5/2025 (dev_005), nhận diện lỗi gõ `tro lne` trong câu đếm đơn đạt 410.000đ (dev_008) | Chạy lại 198 câu nhà thuốc và 216 câu bán lẻ, hợp nhất với 586 câu nhóm đã xác nhận; 13 regression qua, 1000 ID đúng thứ tự, 0 abstain; đổi đúng 2 đáp án so với bản 0.994; SHA256 `ab9c5547e9b5608c95c10d9aeb2af673bc724ccc2786c7926d68b2640e29d11b` | User xác nhận PA 0.99800; hai sửa đổi tăng +0.00400 PA, tương ứng 999 đúng / 1 sai nếu chấm đủ 1000 câu |
 | dm-A-021-week-trc | 2026-11-03 | local | done | Sửa parser nhận viết tắt `tuần trc` ở `q_64e62d4bea7d` (dev_006), dùng cả tuần trước thay vì mặc định ngày hiện tại | Chạy lại 198 câu nhà thuốc, hợp nhất đủ 1000 ID đúng thứ tự, 0 abstain; 15/15 regression qua. Chỉ đổi một dòng so với bản 0.998: 100409 → 102978. SQL độc lập tổng hóa đơn và dòng hàng DISTINCT cùng xác nhận 563 đơn / 57.976.800đ trong 23/02–01/03/2026; SHA256 `1952369e788d03648d654e297c91489c7db8664a5aef4df0f599d99222900843` | File `codex/submission.jsonl` sẵn sàng; giữ nguyên bản 0.998 và 11 sửa đổi đã được LB xác nhận. Chưa nộp / chưa có điểm LB mới; kỳ vọng 1.00000 cần user xác nhận |
+
+## Dữ liệu synthetic
+
+Mỗi đợt sinh dữ liệu một dòng, ghi **ngay khi sinh**, để nộp kèm Docker và reproduce được (giải đáp BTC 2026-11-10). Nguồn chỉ được là train hoặc dữ liệu ngoài đúng license; không dùng public test (kể cả file shop của public).
+
+| Ngày | Đợt / output | Nguồn đầu vào | Phương pháp (model/API, prompt, tool, lọc/duyệt) | Số mẫu | Dùng ở run | Hợp lệ |
+|---|---|---|---|---|---|---|
 
 ## Nộp Public LB (tối đa 5 lần/ngày/track)
 

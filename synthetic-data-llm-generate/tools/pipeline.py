@@ -98,6 +98,21 @@ def canonical_arguments(value):
     return value
 
 
+def token_f1(a, b):
+    """Official fuzzy text match: token F1 after NFC + lowercase, words only."""
+    ta, tb = norm(a).split(), norm(b).split()
+    if not ta or not tb:
+        return float(ta == tb)
+    common = sum((Counter(ta) & Counter(tb)).values())
+    if not common:
+        return 0.0
+    p, r = common / len(tb), common / len(ta)
+    return 2 * p * r / (p + r)
+
+
+AGREEMENT_POLICY = 'official-fuzzy-f1>0.6+bipartite+state-hash-v3'
+
+
 class Pipeline:
     REVIEW_CHECKS = ("intent", "grounding", "minimality", "ambiguity", "history", "goals")
 
@@ -473,15 +488,40 @@ class Pipeline:
                 raise PipelineError("solver đã finish")
             attempt["finished"] = True
             attempt["agrees"] = self.agreement(row, attempt['calls'])
-            attempt['agreement_policy'] = 'nfc-lower-whitespace+state-hash-v2'
+            attempt['agreement_policy'] = AGREEMENT_POLICY
             atomic_json(self._solver_path(sid, actor), attempt)
         return {"finished": True, "agrees": attempt["agrees"], "n_calls": len(attempt["calls"])}
 
+    def _call_match(self, ref, got):
+        """One call against one reference call, as the official matcher: same tool and argument keys, exact values after
+        string normalization, except `x-match: fuzzy` text which needs token F1 > 0.6."""
+        if ref['name'] != got['name'] or set(ref['arguments']) != set(got['arguments']):
+            return False
+        props = self.tools.get(ref['name'], {}).get('parameters', {}).get('properties', {})
+        for key, value in ref['arguments'].items():
+            other = got['arguments'][key]
+            if props.get(key, {}).get('x-match') == 'fuzzy' and isinstance(value, str) and isinstance(other, str):
+                if token_f1(value, other) <= 0.6:
+                    return False
+            elif canonical_arguments(value) != canonical_arguments(other):
+                return False
+        return True
+
     def agreement(self, row, calls):
         reference = row['label']['tool_calls']
-        def canon_calls(items):
-            return [{'name': c['name'], 'arguments': canonical_arguments(c['arguments'])} for c in items]
-        if canon_calls(calls) != canon_calls(reference):
+        if len(calls) != len(reference):
+            return False
+        # Perfect bipartite matching between solver and reference calls (the official F1 does not score call order).
+        owner = {}
+        def augment(i, seen):
+            for j, ref in enumerate(reference):
+                if j not in seen and self._call_match(ref, calls[i]):
+                    seen.add(j)
+                    if j not in owner or augment(owner[j], seen):
+                        owner[j] = i
+                        return True
+            return False
+        if not all(augment(i, set()) for i in range(len(calls))):
             return False
         # Normalized text must also produce the same canonical final state.
         hashes = []
@@ -502,7 +542,7 @@ class Pipeline:
                 raise PipelineError('chỉ recheck trace hoàn tất, không bị loại')
             attempt.setdefault('agreement_history', []).append({'agrees': attempt.get('agrees'), 'policy': attempt.get('agreement_policy', 'exact-v1')})
             attempt['agrees'] = self.agreement(row, attempt['calls'])
-            attempt['agreement_policy'] = 'nfc-lower-whitespace+state-hash-v2'
+            attempt['agreement_policy'] = AGREEMENT_POLICY
             atomic_json(self._solver_path(sid, actor), attempt)
         return {'agrees': attempt['agrees'], 'n_calls': len(attempt['calls'])}
 

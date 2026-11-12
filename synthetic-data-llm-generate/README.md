@@ -15,7 +15,9 @@ python3 synthetic-data-llm-generate/tools/claim_group.py
 
 Thông thường user chỉ cần nói **“sinh dữ liệu LifeMate”**: agent đọc [prompt_generate.md](prompt_generate.md), tự claim và làm đúng nhóm được giao. Có thể chỉ định `--apps "banking, bill_payment" --focus "lọc theo hạn và tiền" --n 30`. Mỗi nhóm có dải ID riêng, claim nguyên tử, số lượng 1..999. Không tạo nhiều claim cho cùng một phiên đang làm dở.
 
-`bootstrap` chỉ lấy catalog và Python runtime BTC từ bản local LifeMate. Không đọc/sao chép câu hỏi, audio hay state test. Không ghi vào dataset. Nếu runtime đang có khác bản BTC thì dừng để tránh làm sai simulator.
+`bootstrap` chỉ lấy `train_tools_catalog.json` và Python runtime `zaic_tools` của **train** từ bản local LifeMate, từ chối thư mục public test. Không ghi vào dataset. Nếu runtime đang có khác bản BTC thì dừng để tránh làm sai simulator.
+
+> **Giải đáp BTC 2026-11-10:** không dùng dữ liệu public test (kể cả `public_test_tools_catalog.json`, simulator `public_test/zaic_tools`) để sinh thêm dữ liệu; chỉ dùng tập train (câu hỏi, môi trường, catalog, simulator). Mọi nhóm `g*` đã sinh trước ngày này dùng catalog/simulator public nên **không được dùng cho giải pháp nộp**. Muốn sinh lại: chuyển `train/` cũ ra ngoài, chạy `bootstrap.py`, chỉ sinh cho app có trong train catalog. Mỗi đợt sinh phải ghi phương pháp vào mục "Dữ liệu synthetic" của `.vscode/history_plan/lifemate.md`.
 
 ## Các bước cho một nhóm
 
