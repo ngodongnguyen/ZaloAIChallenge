@@ -18,6 +18,9 @@ CODE = Path(__file__).resolve().parent.parent
 if str(CODE) not in sys.path:
     sys.path.insert(0, str(CODE))
 MODELS = CODE / "saved_models"
+# vLLM forks its engine when CUDA is not yet up in this process (the Jupyter kernel); torch then hangs moving Whisper to
+# the GPU. predict.py already got spawn because CUDA was initialised first.
+os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
 
 DEFAULTS = {
     "seed": 42,

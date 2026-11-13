@@ -10,6 +10,8 @@ lhotse
 kaldialign
 soundfile
 librosa
+pypinyin
+tensorboard
 # timing notebook
 jupyterlab
 ipykernel

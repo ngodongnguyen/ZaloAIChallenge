@@ -91,7 +91,8 @@ class Gen2NotebookTests(unittest.TestCase):
         self.assertEqual({k: v for k, v in new["CONFIG"].items() if k not in skip}, {k: v for k, v in old["CONFIG"].items() if k not in skip})
         self.assertEqual(new["CONFIG"]["out_dir"], "/kaggle/working/lm_q35_dpo2")
         e = new["EXPECT"]
-        self.assertEqual((e["policy_adapter_sha256"], e["pairs_sha256"], e["examples_sha256"]), (SHA107, None, None))
+        self.assertEqual((e["policy_adapter_sha256"], e["pairs_sha256"], e["examples_sha256"]), (SHA107, "86caad914e7627e6579c3dec6a58e3fcd71a6b8bdaffede9df7499cfe803a8ad",
+                                                                                                "9b62ab4391039c04079ba320a95305241fa8aeb037131e4429abe80d98104d65"))
         self.assertEqual(e["examples"], config(GEN2)["EXPECT"]["examples"])
         self.assertEqual(e["dual_cache_sha256"], old["EXPECT"]["dual_cache_sha256"])
         code = "\n".join(s for s in sources(TRAIN2) if not s.startswith("%%writefile"))

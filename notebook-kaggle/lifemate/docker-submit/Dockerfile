@@ -22,6 +22,8 @@ RUN uv python install 3.13 && uv venv /opt/venv --python 3.13 && \
         "https://huggingface.co/csukuangfj2/k2/resolve/main/ubuntu-cuda/1.24.4.dev20260625/k2-1.24.4.dev20260710+cuda13.0.torch2.13.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl" && \
     /opt/venv/bin/python -m ipykernel install --name python3 --display-name "Python 3 (LifeMate)" && \
     ln -sf /opt/venv/bin/python /usr/local/bin/python && ln -sf /opt/venv/bin/jupyter /usr/local/bin/jupyter
+# imported by icefall/utils.py (the Kaggle Gipformer notebooks install them too)
+RUN uv pip install --python /opt/venv/bin/python pypinyin tensorboard
 
 FROM env
 # venv first on PATH (a symlinked /usr/local/bin/python would start the base interpreter, outside the venv)
