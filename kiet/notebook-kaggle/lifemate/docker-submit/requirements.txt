@@ -1,0 +1,15 @@
+# LifeMate inference (SOH_12A7). Same stack as the Kaggle vLLM venv of lm-sft-107 (LB 67.58).
+vllm==0.32.0
+torch==2.13.0
+transformers==5.19.0
+wrapt
+# Gipformer (icefall Zipformer RNN-T, vendored in code/third_party/icefall) + k2 wheel installed in the Dockerfile
+sentencepiece
+kaldi-native-fbank
+lhotse
+kaldialign
+soundfile
+librosa
+# timing notebook
+jupyterlab
+ipykernel

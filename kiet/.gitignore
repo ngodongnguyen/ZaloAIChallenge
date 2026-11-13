@@ -1,0 +1,61 @@
+# Python artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Large models, caches, and raw data
+models/
+cache/
+dataset/
+public_test/
+private_test/
+train/
+*.wav
+*.mp3
+*.flac
+*.zip
+*.tar.gz
+*.7z
+*.sqlite
+*.db
+
+# Output and submission artifacts
+submission*.jsonl
+result/
+results/
+*.log
+
+# Scratch and internal agent artifacts
+# .superpowers/
+# .playwright-cli/
+
+# Allow documentation and planning in .vscode
+# !.vscode/
+# !.vscode/docs/
+# !.vscode/docs/**
+# !.vscode/extracted_images/
+# !.vscode/extracted_images/**
+
+# Root files
+Link_data.txt
+
+# Local copy of competition datasets (both tracks)
+dataset/
+
+# Local-only agent instructions (Kaggle accounts, personal info)
+AGENTS.local.md
+CLAUDE.local.md
+
+# Kaggle kernel metadata contains the owner's username; commit only *.example.json
+notebook-kaggle/**/kernel-metadata.json
+
+# Claude Code local settings
+.claude/settings.local.json
+
+
+.env
+
+.agents/skills

@@ -1,0 +1,5 @@
+# This directory is a Syncthing folder marker.
+# Do not delete.
+
+folderID: 5cfpd-r5klx
+created: 2026-11-10T13:09:54+07:00
