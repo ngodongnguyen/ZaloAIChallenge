@@ -49,6 +49,10 @@ class BaseLLM:
     def generate(self, convs: list[list[dict]], max_tokens: int) -> list[GenOut]:
         raise NotImplementedError
 
+    def generate_loras(self, convs: list[list[dict]], max_tokens: int) -> list[list[GenOut]]:
+        """Per conv: the greedy answer of the base model, then of every loaded LoRA. Backends without LoRAs return one answer."""
+        return [[g] for g in self.generate(convs, max_tokens)]
+
 
 def _apply_template(tok, conv, thinking: bool) -> str:
     try:
@@ -62,13 +66,23 @@ class VLLM(BaseLLM):
                  gpu_memory_utilization: float = 0.90, quantization: str | None = None, seed: int = 0,
                  enable_thinking: bool = False, tensor_parallel_size: int = 1, enforce_eager: bool = False,
                  max_num_seqs: int | None = None, max_num_batched_tokens: int | None = None,
-                 enable_chunked_prefill: bool | None = None, language_model_only: bool | None = None, **_):
+                 enable_chunked_prefill: bool | None = None, language_model_only: bool | None = None,
+                 compilation_config: dict | None = None, speculative_config: dict | None = None,
+                 prompt_token_ids: bool = False, loras: list | None = None, max_lora_rank: int = 16, **_):
         from vllm import LLM, SamplingParams  # noqa: F401
 
         self._SamplingParams = SamplingParams
         scheduling = {k:v for k,v in {"max_num_seqs":max_num_seqs,"max_num_batched_tokens":max_num_batched_tokens,
                       "enable_chunked_prefill":enable_chunked_prefill,
-                      "language_model_only":language_model_only}.items() if v is not None}
+                      "language_model_only":language_model_only,"compilation_config":compilation_config,
+                      "speculative_config":speculative_config}.items() if v is not None}
+        # lm-B-116 vote: PEFT LoRA dirs on top of the base model; generate() uses the base, generate_loras() asks all
+        self.lora_requests = []
+        if loras:
+            from vllm.lora.request import LoRARequest
+
+            self.lora_requests = [LoRARequest(f"lora{i}", i + 1, str(p)) for i, p in enumerate(loras)]
+            scheduling.update(enable_lora=True, max_loras=len(loras), max_cpu_loras=len(loras), max_lora_rank=max_lora_rank)
         self.llm = LLM(model=model, revision=revision, dtype=dtype, max_model_len=max_model_len, seed=seed,
                        gpu_memory_utilization=gpu_memory_utilization, quantization=quantization,
                        tensor_parallel_size=tensor_parallel_size, enable_prefix_caching=True, enforce_eager=enforce_eager,
@@ -76,6 +90,7 @@ class VLLM(BaseLLM):
         self.tok = self.llm.get_tokenizer()
         self.max_model_len = max_model_len
         self.thinking = enable_thinking
+        self.prompt_token_ids = prompt_token_ids  # hand vLLM the ids counted below instead of re-tokenising the text
 
     def render(self, conv):
         return _apply_template(self.tok, conv, self.thinking)
@@ -85,16 +100,38 @@ class VLLM(BaseLLM):
 
     def generate(self, convs, max_tokens):
         prompts = [self.render(c) for c in convs]
-        lens = [len(self.tok(p, add_special_tokens=False)["input_ids"]) for p in prompts]
+        ids = [self.tok(p, add_special_tokens=False)["input_ids"] for p in prompts]
+        lens = [len(x) for x in ids]
         todo = [i for i, n in enumerate(lens) if n + max_tokens <= self.max_model_len]
         outs = [GenOut("", n, 0, "too_long") for n in lens]
         if todo:
             sp = self._SamplingParams(temperature=0.0, top_p=1.0, max_tokens=max_tokens, seed=0)
-            res = self.llm.generate([prompts[i] for i in todo], sp, use_tqdm=False)
+            inputs = [{"prompt_token_ids": ids[i]} if self.prompt_token_ids else prompts[i] for i in todo]
+            res = self.llm.generate(inputs, sp, use_tqdm=False)
             for i, r in zip(todo, res):
                 o = r.outputs[0]
                 outs[i] = GenOut(o.text, lens[i], len(o.token_ids), "length" if o.finish_reason == "length" else "stop")
         return outs
+
+    def generate_loras(self, convs, max_tokens):
+        if not self.lora_requests:
+            return [[g] for g in self.generate(convs, max_tokens)]
+        prompts = [self.render(c) for c in convs]
+        ids = [self.tok(p, add_special_tokens=False)["input_ids"] for p in prompts]
+        lens = [len(x) for x in ids]
+        todo = [i for i, n in enumerate(lens) if n + max_tokens <= self.max_model_len]
+        out = [[GenOut("", n, 0, "too_long")] for n in lens]
+        if todo:
+            sp = self._SamplingParams(temperature=0.0, top_p=1.0, max_tokens=max_tokens, seed=0)
+            members = [None] + self.lora_requests  # base first: ties keep its answer
+            k = len(members)
+            # one call, every prompt once per member: the prefix cache is per LoRA, decoding is batched
+            inputs = [{"prompt_token_ids": ids[i]} if self.prompt_token_ids else prompts[i] for i in todo for _ in members]
+            res = self.llm.generate(inputs, sp, use_tqdm=False, lora_request=[m for _ in todo for m in members])
+            for j, i in enumerate(todo):
+                out[i] = [GenOut(r.outputs[0].text, lens[i], len(r.outputs[0].token_ids),
+                                 "length" if r.outputs[0].finish_reason == "length" else "stop") for r in res[j * k:(j + 1) * k]]
+        return out
 
 
 class HFLLM(BaseLLM):

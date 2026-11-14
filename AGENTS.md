@@ -258,6 +258,37 @@ Quy ước user ngày 2026-11-08, áp dụng cho Codex, Claude Code, `agy`, `dsh
 - **arXiv MCP** (`arxiv`, gói `@cyanheads/arxiv-mcp-server`): tìm và đọc paper (`arxiv_search_papers`, `arxiv_read_paper`). Dẫn link arXiv trong `.vscode/history_plan/<track>.md` khi dùng ý tưởng từ paper.
 - Không có MCP trong phiên hiện tại thì dùng `fetch` tới `huggingface.co` / `arxiv.org`; không đoán số tham số hay ngày phát hành từ trí nhớ.
 
+## Job dài trên máy thuê GPU (Vast): không dùng timeout, tự biết khi xong (bắt buộc với Codex, Claude Code, `agy`, `dsh`)
+
+**Thuê máy Vast đúng loại VM (bài học 2026-11-14):** chỉ thuê bằng **template** "Ubuntu 22.04 VM" hash `5df39691ff50e9d67c831bbfc40dbcb8` (`vastai create instance <offer_id> --template_hash 5df39691ff50e9d67c831bbfc40dbcb8 --disk 150 --ssh --direct`): template này mang cờ bật chế độ VM. Truyền `--image vastai/kvm:...` trần thì Vast chạy thành **container** (không có systemd / docker, phải hủy thuê lại). Không dùng template `eb81138672b619694cbce2fda9414035` (`onstart` chạy script lạ). Thuê xong kiểm ngay `ssh zac-vast 'cat /proc/1/comm; which docker'` phải ra `systemd` + đường dẫn docker; sai thì destroy luôn, thuê lại đúng offer bằng template. Chi tiết: bước 2 của `DOCKER_RUNBOOK_LIFEMATE.md`.
+
+**Thuê + cài máy bằng một lệnh (quy ước user 2026-11-14):** không làm tay từng bước (thuê, attach key, kiểm VM, cài driver, reboot, rsync dữ liệu, `docker load`). Luôn dùng script `notebook-kaggle/lifemate/docker-submit/vast/vast_up.sh` (chạy trên máy local), script làm hết các bước trên và chép `exp.sh` vào `/work`:
+
+```bash
+notebook-kaggle/lifemate/docker-submit/vast/vast_up.sh                  # tự chọn VM RTX 3090 rẻ nhất (≥ 60 GB RAM, ≥ 12 nhân), thuê + cài
+notebook-kaggle/lifemate/docker-submit/vast/vast_up.sh --offer <id>     # thuê đúng offer (thêm --disk 80 cho private test)
+notebook-kaggle/lifemate/docker-submit/vast/vast_up.sh --instance <id>  # máy đã thuê (do user hay agent khác thuê): chỉ cài, chạy lại được
+#   --gdrive <file_id>: tải .tar.gz image từ Drive + docker load;  --no-data: không rsync public test + docker-submit
+```
+
+- Chạy ở nền (Claude Code: Bash `run_in_background`; Codex / `agy` / `dsh`: lệnh blocking timeout tool lớn nhất, hết thì chạy lại với `--instance <id>`), không bọc `timeout`. Xong khi in `VAST_UP_OK <id>`; lỗi in `VAST_UP_FAIL <lý do>` → báo user ngay.
+- Kết quả: driver ≥ 595 + `docker --gpus` CUDA 13.2 chạy được, `/work/data/public_test` (634 mẫu), `/work/data20/public_test` (20 mẫu), `/work/docker-submit`, `/work/exp.sh <tên> <data20|data> [-v ...]` (chạy image offline, ra `/work/out_<tên>/`). Sau đó dùng `ssh zac-vast` / VS Code Remote-SSH `zac-vast` như thường.
+- Thiếu bước nào (gói mới, bước cài mới) thì **sửa `vast/remote_setup.sh` hoặc `vast_up.sh`**, không cài tay riêng trên máy, để lần thuê sau tự có.
+- Thuê máy tốn tiền: chỉ thuê khi user yêu cầu; xong việc nhắc user destroy (`vastai destroy instance <id>`).
+
+Quy ước user 2026-11-14: agent hay bọc job trên VM bằng timeout rồi bị cắt giữa chừng, hoặc ngủ cố định rồi mới xem lại, mất nhiều thời gian (VM tính tiền theo giờ). Agent phải **tự phát hiện job xong** rồi báo ngay.
+
+- **Không** bọc job dài (`docker build` / `load` / `save`, rsync, `prepare_models.sh`, predict 634 mẫu, nbconvert, `hf upload`, rclone, apt) bằng `timeout N`, timeout của lệnh SSH hay timeout ngắn của tool shell; **không** `sleep N` cố định rồi mới kiểm. Thời gian ước tính chỉ để báo user, không phải điều kiện dừng.
+- **Chạy tách khỏi phiên SSH** để timeout của tool / rớt SSH không giết job: `docker run -d --name <job> ...`, hoặc
+  `ssh zac-vast 'mkdir -p /work/logs; nohup bash -c "<lệnh>; echo EXIT=\$? > /work/logs/<job>.done" > /work/logs/<job>.log 2>&1 & echo $! > /work/logs/<job>.pid'`.
+  Log ra file, cuối job ghi file `.done` chứa exit code.
+- **Chờ bằng điều kiện, không bằng giờ**: một lệnh chờ tự thoát khi có `.done` **hoặc** job không còn sống (chết giữa chừng cũng thoát ngay), rồi in exit code + cuối log:
+  `ssh zac-vast 'while [ ! -f /work/logs/<job>.done ] && kill -0 $(cat /work/logs/<job>.pid) 2>/dev/null; do sleep 15; done; cat /work/logs/<job>.done; tail -n 30 /work/logs/<job>.log'`
+  (job docker: thay `kill -0 ...` bằng `[ -n "$(docker ps -q --filter name=<job>)" ]`). Claude Code chạy lệnh chờ bằng Bash `run_in_background` để harness báo khi xong; Codex / `agy` / `dsh` chạy lệnh chờ blocking với timeout tool lớn nhất có thể, hết timeout tool thì chạy lại lệnh chờ (job vẫn chạy vì đã tách), không chạy lại job.
+- Không dùng `pgrep -f` / `pkill -f` với chuỗi có trong chính lệnh đó (tự khớp, không bao giờ thoát / tự kill SSH).
+- Log đứng yên lâu bất thường (ví dụ > 15 phút không có dòng mới, GPU 0%) → kiểm `nvidia-smi`, `dmesg`, báo user; **không tự kill** tiến trình đang kẹt trong lệnh CUDA (lần 2026-11-13 dính Xid 13, phải reboot).
+- Job xong (thành công hay lỗi) → báo user ngay trong lượt đó, không đợi user hỏi.
+
 ## Rules chung
 
 - Luôn xác định đang làm track nào; không trộn code/plan của LifeMate và DataMate.

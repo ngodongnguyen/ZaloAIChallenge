@@ -1,7 +1,9 @@
 """LifeMate inference, one sample at a time: ASR (Whisper beam5_prompt + Gipformer beam 4) -> one transcript string
 (dualtext) -> agent loop on Qwen3.5-4B + LoRA (SFT 096 + DPO 107, merged) -> tool calls go through the sample's single
-ToolEnv. The time rule of lm-B-035 (action_normalizer) is applied to each proposal right before env.validate / env.call,
-so there is exactly one ToolEnv per sample (the Kaggle run applied it in a second replay session).
+ToolEnv. Each step the merged 107 model and two LoRAs on top of it (101 and 096, stored as differences to 107) answer, and
+the call with most votes runs, ties keep 107 (lm-B-116, LB 68.52). The time rule of lm-B-035 (action_normalizer) is
+applied to each proposal right before env.validate / env.call, so there is exactly one ToolEnv per sample (the Kaggle run
+applied it in a second replay session).
 
 Used by predict.py and predict_notebook.ipynb; every default lives in DEFAULTS.
 """
@@ -25,13 +27,24 @@ os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
 DEFAULTS = {
     "seed": 42,
     "llm": {"backend": "vllm", "model": str(MODELS / "qwen35_4b_lifemate"), "revision": None, "dtype": "half",
-            "max_model_len": 16384, "gpu_memory_utilization": 0.60, "enable_thinking": False, "seed": 0,
-            "enforce_eager": True, "language_model_only": True, "max_num_seqs": 4, "max_num_batched_tokens": 1024,
-            "enable_chunked_prefill": True},
+            # 0.50: vLLM + LoRA takes ~1.6 GiB above its share and Whisper beam x3 peaks at ~7.8 GiB; 0.60 ran out of memory
+            # on 24 GB (lm-D-121). The KV cache left (~2 GiB) still holds several 16k-token prompts.
+            "max_model_len": 16384, "gpu_memory_utilization": 0.50, "enable_thinking": False, "seed": 0,
+            # CUDA graphs for decode only, no torch.compile; whole prompt in one prefill step. Same outputs as the eager
+            # 1024-token-chunk setting on 20 public cases, LLM time 4.5 -> 1.8 s per case on an RTX 3090 (lm-D-119)
+            "enforce_eager": False, "compilation_config": {"mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY"},
+            "language_model_only": True, "max_num_seqs": 4, "max_num_batched_tokens": 16384, "enable_chunked_prefill": True,
+            "prompt_token_ids": True,  # vLLM gets the ids counted for the length check, no second tokenisation
+            # lm-B-116 voters on top of the merged 107 weights (build/make_vote_loras.py)
+            "loras": [str(MODELS / "lora_101_minus_107"), str(MODELS / "lora_096_minus_107")], "max_lora_rank": 32},
     # agent of lm-sft-096 / 107; budget = wall clock of the sample from before its audio is read (limit 30 s)
     "agent": {"max_steps": 8, "max_new_tokens": 256, "max_invalid": 2, "sample_budget_s": 24.0, "budget_mode": "wall",
               "result_chars": 1500, "block_read_ask": True, "block_xref_ask": True, "read_repeat_feedback": True,
-              "nudge_done_after_read": True, "max_guard": 3},
+              "nudge_done_after_read": True, "max_guard": 3, "vote_loras": True},
+    "asr_beam_last": None,  # Whisper beam5_prompt for the final audio + N latest history audios; None = every audio
+    "asr_reuse_encoder": False,  # one Whisper encoder pass per audio shared by greedy + beam
+    "asr_expandable_segments": True,  # PyTorch allocator setting for the ASR process (lm-D-121: VRAM peak on 13-audio samples)
+    "asr_beam_workers": 3,  # threads running the per-audio Whisper beam5_prompt decodes at once (lm-D-119: same text, ASR -18%)
     "whisper_dir": str(MODELS / "phowhisper_large_lifemate"),
     "gipformer_dir": str(MODELS / "gipformer15_lifemate"),
     "icefall_dir": str(CODE / "third_party" / "icefall"),
@@ -112,13 +125,24 @@ class LifeMatePipeline:
         self.acfg = AgentConfig(**self.cfg["agent"])
         t = time.time()
         self.llm = make_llm(self.cfg["llm"])  # vLLM first: it reserves its share of the GPU
-        self.asr = ASREngine(self.cfg["whisper_dir"], self.cfg["gipformer_dir"], self.cfg["icefall_dir"])
+        if self.cfg.get("asr_expandable_segments"):
+            import torch
+
+            # this process only (the vLLM engine runs in its own): less fragmentation in the parallel Whisper beams
+            torch.cuda.memory._set_allocator_settings("expandable_segments:True")
+        self.asr = ASREngine(self.cfg["whisper_dir"], self.cfg["gipformer_dir"], self.cfg["icefall_dir"],
+                             beam_last=self.cfg.get("asr_beam_last"), reuse_encoder=self.cfg.get("asr_reuse_encoder", False),
+                             beam_workers=self.cfg.get("asr_beam_workers", 1))
         self.load_s = time.time() - t
         self.warmup()
 
     def warmup(self) -> None:
-        """One short generation so the first test case does not pay for kernel compilation."""
-        self.llm.generate([[{"role": "user", "content": "Trả về {\"done\": true}"}]], 8)
+        """One short generation so the first test case does not pay for kernel compilation (LoRA kernels included)."""
+        conv = [[{"role": "user", "content": "Trả về {\"done\": true}"}]]
+        if self.acfg.vote_loras:
+            self.llm.generate_loras(conv, 8)
+        else:
+            self.llm.generate(conv, 8)
 
     def predict(self, row: dict, env) -> dict:
         """Runs ASR + agent for one sample on its ToolEnv; returns the trace (tool calls / hash are read from env)."""
