@@ -3,6 +3,8 @@
 #   ART=/work/art bash build/prepare_models.sh
 # ART holds the Kaggle outputs of the LB 67.58 run:
 #   $ART/dpo_ckpt/{adapter_config.json,adapter_state.pt}      lifemate-qwen35-dpo  lm_q35_dpo/dpo_q35/ckpt-000083
+#   $ART/pmask_ckpt/{adapter_config.json,adapter_state.pt}    lifemate-qwen35-pmask  lm_q35_pmask/sft_q35_pmask/ckpt-000494 (lm-B-116 vote)
+#   $ART/rename_ckpt/{adapter_config.json,adapter_state.pt}   lifemate-qwen35-rename lm_q35_rename/sft_q35_rename/ckpt-000494 (vote)
 #   $ART/whisper_model/*                                       lifemate-qwen35-large lm_q35_large/whisper_large/model
 #   $ART/gip/model_best.pt                                     lifemate-gipformer-full gip_full/lr15/model_best.pt
 set -euo pipefail
@@ -26,6 +28,10 @@ docker run --rm -v "$HF:/hf" -v "$ART:/art:ro" -v "$HERE/build:/build:ro" -v "$M
   # Gipformer 1.5 base repo: only bpe.model (tokenizer) is needed next to the fine-tuned weights
   /opt/venv/bin/python -c "from huggingface_hub import hf_hub_download as h; import shutil, os; os.makedirs(\"/out/gipformer15_lifemate\", exist_ok=True); [shutil.copy(h(\"g-group-ai-lab/gipformer1.5-68M-rnnt\", f, revision=\"dd9227dcd8705c13f33bdbe59728d546ab94480f\"), \"/out/gipformer15_lifemate/\" + f) for f in (\"bpe.model\", \"tokens.txt\")]"
 '
+
+# 1b) lm-B-116 voters: LoRA 101 and 096 as differences to the merged 107 weights
+docker run --rm -v "$ART:/art:ro" -v "$HERE/build:/build:ro" -v "$M:/out" lifemate-env \
+    /opt/venv/bin/python /build/make_vote_loras.py --ref /art/dpo_ckpt --ckpt 101=/art/pmask_ckpt --ckpt 096=/art/rename_ckpt --out /out
 
 # 2) ASR weights fine-tuned on train (Kaggle outputs)
 rm -rf "$M/phowhisper_large_lifemate"; cp -r "$ART/whisper_model" "$M/phowhisper_large_lifemate"

@@ -14,6 +14,8 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from .llm import GenOut
+
 SYSTEM = """Bạn là trợ lý ảo điều khiển các ứng dụng trên điện thoại của người dùng Việt Nam bằng cách gọi tool.
 Mỗi lượt bạn chỉ trả về ĐÚNG MỘT đối tượng JSON, không giải thích:
 - gọi tool:   {"name": "<app>.<tool>", "arguments": {...}}
@@ -203,6 +205,7 @@ class AgentConfig:
     # x-ref args are grounded; lm-sft-016 dev: 20 samples use an unseen ID, 18 of them fail.
     ground_xref: bool = False
     max_guard: int = 3
+    vote_loras: bool = False  # lm-B-116: base + every loaded LoRA answer each step, majority call wins (ties: the base)
 
 
 @dataclass
@@ -287,6 +290,40 @@ def _guard(e: Episode, key: str, proposal, msg: str) -> None:
     e.guards[key] = e.guards.get(key, 0) + 1
 
 
+def _canon(x):
+    if isinstance(x, dict):
+        return {str(k): _canon(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_canon(v) for v in x]
+    return x.strip() if isinstance(x, str) else x
+
+
+def vote_key(text: str):
+    """What a candidate answer votes for: ('done',), ('call', name, canonical args) or None (unreadable)."""
+    kind, name, args = parse_action(text)
+    if kind == "done":
+        return ("done",)
+    if kind == "call":
+        return ("call", name, json.dumps(_canon(args), ensure_ascii=False, sort_keys=True))
+    return None
+
+
+def pick_vote(cands: list) -> tuple:
+    """cands[0] is the base answer. Returns (chosen GenOut, overrode the base?). Most votes wins; ties keep the base."""
+    keys = [vote_key(c.text) for c in cands]
+    counts = {}
+    for k in keys:
+        if k is not None:
+            counts[k] = counts.get(k, 0) + 1
+    if not counts or cands[0].finish == "too_long":
+        return cands[0], False
+    best = max(counts.values())
+    if keys[0] is not None and counts[keys[0]] == best:
+        return cands[0], False
+    j = next(j for j, k in enumerate(keys) if k is not None and counts[k] == best)
+    return cands[j], True
+
+
 def run_episodes(episodes: list[Episode], llm, catalog: Catalog, transcripts: dict, cfg: AgentConfig) -> None:
     for step in range(cfg.max_steps + cfg.max_invalid + cfg.max_guard + 1):
         active = [e for e in episodes if e.finished is None]
@@ -303,7 +340,19 @@ def run_episodes(episodes: list[Episode], llm, catalog: Catalog, transcripts: di
             return
         convs = [build_messages(e.row, e.request, catalog, transcripts, e.steps, cfg.result_chars, e.examples) for e in active]
         t = time.time()
-        outs = llm.generate(convs, cfg.max_new_tokens)
+        if cfg.vote_loras:
+            groups = llm.generate_loras(convs, cfg.max_new_tokens)
+            if len(groups) != len(active):
+                raise RuntimeError("LLM backend returned the wrong number of outputs")
+            outs = []
+            for e, g in zip(active, groups):
+                o, overrode = pick_vote(g)
+                e.guards["vote_steps"] = e.guards.get("vote_steps", 0) + 1
+                if overrode:
+                    e.guards["vote_override"] = e.guards.get("vote_override", 0) + 1
+                outs.append(GenOut(o.text, o.prompt_tokens, sum(c.output_tokens for c in g), o.finish))
+        else:
+            outs = llm.generate(convs, cfg.max_new_tokens)
         if len(outs) != len(active) or any(o.finish == "error" for o in outs):
             raise RuntimeError("LLM backend failed or returned the wrong number of outputs")
         dt = (time.time() - t) / len(active)

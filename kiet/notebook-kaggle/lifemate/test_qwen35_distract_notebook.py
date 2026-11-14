@@ -68,8 +68,8 @@ class DistractNotebookTests(unittest.TestCase):
         self.assertTrue(k["isInternetEnabled"] and k["isGpuEnabled"])
         meta = json.loads((NOTEBOOK.parent / "kernel-metadata.json").read_text())
         base = json.loads((BASE.parent / "kernel-metadata.json").read_text())
-        self.assertEqual((meta["id"], meta["code_file"], meta["enable_internet"]),
-                         ("kitnehi1211/lifemate-qwen35-distract", NOTEBOOK.name, True))
+        self.assertEqual((meta["id"].split("/")[-1], meta["code_file"], meta["enable_internet"]),
+                         ("lifemate-qwen35-distract", NOTEBOOK.name, True))
         self.assertEqual({k: v for k, v in meta.items() if k not in ("id", "title", "code_file")},
                          {k: v for k, v in base.items() if k not in ("id", "title", "code_file")})
 

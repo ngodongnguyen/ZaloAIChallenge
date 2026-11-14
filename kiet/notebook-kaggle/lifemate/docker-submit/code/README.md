@@ -14,17 +14,20 @@ Mỗi dòng: `{"id", "tool_calls", "state_hash", "time"}`. `time` (ms) đo từ 
 và state hash. Thời gian nạp model in ra stdout riêng (`load model: … ms`). Mọi tham số mặc định nằm trong
 `lifemate/pipeline.py` (`DEFAULTS`); seed 42 (`seed_everything`), sinh LLM greedy.
 
-## Mô hình (tổng 5,82 tỷ tham số, dưới giới hạn 6B)
+## Mô hình (tổng 5,94 tỷ tham số, dưới giới hạn 6B)
 
 | Thành phần | Model gốc | Fine-tune | Số tham số |
 | :--- | :--- | :--- | ---: |
 | ASR 1 | `vinai/PhoWhisper-large` (rev `b9136a4`) | LoRA r32/α64 trên 5036 audio train, merge vào trọng số | 1.543B |
 | ASR 2 | Gipformer (Zipformer RNN-T tiếng Việt, icefall) | train tiếp trên 5036 audio train (công thức `lr15`, 4 epoch) | 0.070B |
 | LLM | `Qwen/Qwen3.5-4B` (rev `851bf6e`), chỉ phần ngôn ngữ | LoRA r16/α32: SFT rồi DPO, merge vào trọng số | 4.206B |
+| LLM bỏ phiếu | 2 LoRA trên LLM trên (`lora_101_minus_107`, `lora_096_minus_107`) | 2 LoRA SFT khác (biến thể pmask, biến thể đổi tên), lưu dạng hiệu so với LoRA đã merge, rank 32 | 0.122B |
 
 - LLM chạy bằng vLLM 0.32.0, fp16, `max_model_len` 16384 (prompt train dài nhất 6157 token, train với `max_len` 8192),
   không bật thinking. Phần vision và đầu MTP của Qwen3.5 bị bỏ khỏi checkpoint vì không dùng (không tính tham số).
-- Trọng số trong `saved_models/` là bản đã fine-tune và merge; không kèm base model.
+- Trọng số trong `saved_models/` là bản đã fine-tune và merge; không kèm base model. Hai LoRA bỏ phiếu lưu
+  `[A_x; A_107]`, `[B_x, −B_107]` (rank 32) nên LLM đã merge + LoRA đó = base + LoRA x (`build/make_vote_loras.py`);
+  số tham số tính theo tensor lưu trong image (2 × 60,9M, một nửa lặp lại LoRA đã merge).
 
 ## Inference (`lifemate/pipeline.py`)
 
@@ -37,12 +40,15 @@ và state hash. Thời gian nạp model in ra stdout riêng (`load model: … ms
    người dùng và kết quả các call trước (cắt 1500 ký tự); mỗi bước LLM trả về đúng một JSON: một tool call,
    `sys.ask_missing_info`, hoặc `{"done": true}`. Call đi qua `env.validate` rồi `env.call` của `ToolEnv`
    (đúng một `ToolEnv` mỗi mẫu, không đọc state trực tiếp). Proposal lỗi được báo lại cho LLM (tối đa 2 lần).
+   **Bỏ phiếu**: mỗi bước LLM đã merge và 2 LoRA cùng sinh greedy trên cùng prompt (một lệnh vLLM multi-LoRA); call được
+   nhiều phiếu nhất (so tên + arguments đã chuẩn hoá) được thực thi, hoà thì giữ câu của LLM đã merge.
 3. **Tính lại thời gian** (`lifemate/action_normalizer.py`, luật cố định, không học): trước mỗi validate / call, tính
    lại tham số giờ của call từ lời người dùng và kết quả tool đã thấy (ví dụ "lùi 30 phút"). Không thêm / bớt call,
    không chọn ID mới, không đọc nhãn hay state; trường hợp mơ hồ giữ nguyên đề xuất của LLM.
 4. **Giới hạn thời gian**: quá 24 s kể từ lúc đọc audio thì dừng gọi tool, để mỗi mẫu dưới 30 s.
 
-Đo trên RTX 3090 với public test: trung bình ~10 s/mẫu, nạp model ~190 s.
+Đo trên RTX 3090 24 GB với 634 mẫu public test: trung bình 8,4 s/mẫu, p99 18,3 s, chậm nhất 23,5 s, nạp model ~255 s;
+đỉnh VRAM 22,1 GB (vLLM `gpu_memory_utilization` 0,50, ASR và LLM chung một GPU).
 
 ## Huấn luyện
 
