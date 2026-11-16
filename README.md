@@ -1,5 +1,7 @@
 # Zalo AI Challenge 2026 — SOH_12A7
 
+![Zalo AI Challenge 2026 — Track 1: LifeMate, Agentic AI cho khẩu lệnh âm thanh tiếng Việt](assets/lifemate-track-overview.png)
+
 Vietnamese speech to executable tool calls for **Track 1: LifeMate**. The submission combines two fine-tuned speech recognizers with a Qwen3.5-4B agent, then executes the selected actions through the organizer's simulator. Inference runs offline on one GPU.
 
 This repository also contains DataMate experiments and separate team-member pipelines. The solution described below is the LifeMate submission under [`kiet/notebook-kaggle/lifemate/docker-submit/`](kiet/notebook-kaggle/lifemate/docker-submit/).
