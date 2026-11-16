@@ -221,15 +221,6 @@ Original source code and documentation contributed by SOH_12A7 are available und
 Model weights and adapters, datasets, competition materials, images and third-party code retain their respective licenses and usage terms. The MIT license does not relicense these assets; check their original notices and model/dataset cards before reuse.
 
 
-## 🔗 Các tác giả & Tài khoản GitHub
-
-| | | |
-| :---: | :---: | :---: |
-| <a href="https://github.com/ngodongnguyen"><img src="https://github.com/ngodongnguyen.png" width="80" alt="Ngô Đông Nguyên" /></a> | <a href="https://github.com/Kietnehi"><img src="https://github.com/Kietnehi.png" width="80" alt="Trương Phú Kiệt" /></a> | <a href="https://github.com/lekhai0123"><img src="https://github.com/lekhai0123.png" width="80" alt="Lê Thanh Khải" /></a> |
-| <b><a href="https://github.com/ngodongnguyen">Ngô Đông Nguyên</a></b><br /><a href="https://github.com/ngodongnguyen">@ngodongnguyen</a> | <b><a href="https://github.com/Kietnehi">Trương Phú Kiệt</a></b><br /><a href="https://github.com/Kietnehi">@Kietnehi</a> | <b><a href="https://github.com/lekhai0123">Lê Thanh Khải</a></b><br /><a href="https://github.com/lekhai0123">@lekhai0123</a> |
-| <a href="https://github.com/ngodongnguyen"><img src="https://github-readme-stats.vercel.app/api?username=ngodongnguyen&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: ngodongnguyen" /></a> | <a href="https://github.com/Kietnehi"><img src="https://github-readme-stats.vercel.app/api?username=Kietnehi&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: Kietnehi" /></a> | <a href="https://github.com/lekhai0123"><img src="https://github-readme-stats.vercel.app/api?username=lekhai0123&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: lekhai0123" /></a> |
-| <img src="https://img.shields.io/github/followers/ngodongnguyen?style=flat-square&amp;label=Followers" alt="ngodongnguyen followers" /><br /><a href="https://github.com/ngodongnguyen"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: ngodongnguyen" /></a> | <img src="https://img.shields.io/github/followers/Kietnehi?style=flat-square&amp;label=Followers" alt="Kietnehi followers" /><br /><a href="https://github.com/Kietnehi"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: Kietnehi" /></a> | <img src="https://img.shields.io/github/followers/lekhai0123?style=flat-square&amp;label=Followers" alt="lekhai0123 followers" /><br /><a href="https://github.com/lekhai0123"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: lekhai0123" /></a> |
-
 ## ⭐ Theo dõi dự án
 
 <p align="center">
