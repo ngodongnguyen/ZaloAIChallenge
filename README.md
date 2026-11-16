@@ -1,23 +1,18 @@
+<h1 align="center">LifeMate</h1>
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0068FF,100:7C3AED&amp;height=140&amp;section=header&amp;text=SOH_12A7&amp;fontSize=38&amp;fontColor=FFFFFF" alt="SOH_12A7 — Zalo AI Challenge 2026" width="100%" />
+  <strong>Zalo AI Challenge 2026 · Track 1 · SOH_12A7</strong><br />
+  Vietnamese Voice → Agentic AI → Tool Calls
 </p>
-
-# Zalo AI Challenge 2026 — SOH_12A7
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License: MIT" /></a>
-  <a href="#zalo-ai-challenge-2026--soh_12a7"><img src="https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square" alt="Zalo AI Challenge 2026" /></a>
+  <a href="#pipeline"><img src="https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square" alt="Zalo AI Challenge 2026" /></a>
   <a href="#pipeline"><img src="https://img.shields.io/badge/Track_1-LifeMate-00B8D9?style=flat-square" alt="Track 1: LifeMate" /></a>
+  <br />
   <a href="#results-and-runtime"><img src="https://img.shields.io/badge/Public_LB-68.52-brightgreen?style=flat-square" alt="Public LB: 68.52" /></a>
   <a href="#results-and-runtime"><img src="https://img.shields.io/badge/Docker_LB-68.44-blue?style=flat-square" alt="Docker LB: 68.44" /></a>
   <a href="https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final"><img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Checkpoints-FFD21E?style=flat-square" alt="Hugging Face checkpoints" /></a>
   <a href="#run-offline"><img src="https://img.shields.io/badge/Inference-Offline-5C2D91?style=flat-square" alt="Offline inference" /></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge">
-    <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&amp;pause=1400&amp;color=0068FF&amp;center=true&amp;vCenter=true&amp;width=700&amp;lines=LifeMate+%7C+Vietnamese+Voice+Agent;Listen+%E2%86%92+Plan+%E2%86%92+Call+Tools;SOH_12A7+%7C+Zalo+AI+Challenge+2026" alt="LifeMate — Vietnamese voice agent by SOH_12A7" />
-  </a>
 </p>
 
 <p align="center">
