@@ -18,7 +18,9 @@
   </a>
 </p>
 
-![Zalo AI Challenge 2026 — Track 1: LifeMate, Agentic AI cho khẩu lệnh âm thanh tiếng Việt](assets/lifemate-track-overview.png)
+<p align="center">
+  <img src="assets/lifemate-track-overview.png" alt="Zalo AI Challenge 2026 — Track 1: LifeMate" width="720" />
+</p>
 
 Vietnamese speech to executable tool calls for **Track 1: LifeMate**. The submission combines two fine-tuned speech recognizers with a Qwen3.5-4B agent, then executes the selected actions through the organizer's simulator. Inference runs offline on one GPU.
 
@@ -221,15 +223,12 @@ Model weights and adapters, datasets, competition materials, images and third-pa
 
 ## 🔗 Các tác giả & Tài khoản GitHub
 
-<p align="center">
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=ngodongnguyen/ZaloAIChallenge" alt="GitHub contributors to ZaloAIChallenge" />
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/graphs/contributors">Xem các tài khoản đóng góp mã nguồn trên GitHub</a>
-</p>
+| | | |
+| :---: | :---: | :---: |
+| <a href="https://github.com/ngodongnguyen"><img src="https://github.com/ngodongnguyen.png" width="80" alt="Ngô Đông Nguyên" /></a> | <a href="https://github.com/Kietnehi"><img src="https://github.com/Kietnehi.png" width="80" alt="Trương Phú Kiệt" /></a> | <a href="https://github.com/lekhai0123"><img src="https://github.com/lekhai0123.png" width="80" alt="Lê Thanh Khải" /></a> |
+| <b><a href="https://github.com/ngodongnguyen">Ngô Đông Nguyên</a></b><br /><a href="https://github.com/ngodongnguyen">@ngodongnguyen</a> | <b><a href="https://github.com/Kietnehi">Trương Phú Kiệt</a></b><br /><a href="https://github.com/Kietnehi">@Kietnehi</a> | <b><a href="https://github.com/lekhai0123">Lê Thanh Khải</a></b><br /><a href="https://github.com/lekhai0123">@lekhai0123</a> |
+| <a href="https://github.com/ngodongnguyen"><img src="https://github-readme-stats.vercel.app/api?username=ngodongnguyen&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: ngodongnguyen" /></a> | <a href="https://github.com/Kietnehi"><img src="https://github-readme-stats.vercel.app/api?username=Kietnehi&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: Kietnehi" /></a> | <a href="https://github.com/lekhai0123"><img src="https://github-readme-stats.vercel.app/api?username=lekhai0123&amp;show_icons=true&amp;hide_title=true&amp;hide=issues,contribs,prs&amp;rank_icon=github&amp;hide_border=true" width="260" alt="GitHub stats: lekhai0123" /></a> |
+| <img src="https://img.shields.io/github/followers/ngodongnguyen?style=flat-square&amp;label=Followers" alt="ngodongnguyen followers" /><br /><a href="https://github.com/ngodongnguyen"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: ngodongnguyen" /></a> | <img src="https://img.shields.io/github/followers/Kietnehi?style=flat-square&amp;label=Followers" alt="Kietnehi followers" /><br /><a href="https://github.com/Kietnehi"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: Kietnehi" /></a> | <img src="https://img.shields.io/github/followers/lekhai0123?style=flat-square&amp;label=Followers" alt="lekhai0123 followers" /><br /><a href="https://github.com/lekhai0123"><img src="https://img.shields.io/badge/Profile-GitHub-181717?style=flat-square&amp;logo=github" alt="GitHub profile: lekhai0123" /></a> |
 
 ## ⭐ Theo dõi dự án
 
