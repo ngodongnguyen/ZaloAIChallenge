@@ -1,5 +1,12 @@
 # Zalo AI Challenge 2026 — SOH_12A7
 
+[![Zalo AI Challenge 2026](https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square)](#zalo-ai-challenge-2026--soh_12a7)
+[![Track 1: LifeMate](https://img.shields.io/badge/Track_1-LifeMate-00B8D9?style=flat-square)](#pipeline)
+[![Public LB: 68.52](https://img.shields.io/badge/Public_LB-68.52-brightgreen?style=flat-square)](#results-and-runtime)
+[![Docker LB: 68.44](https://img.shields.io/badge/Docker_LB-68.44-blue?style=flat-square)](#results-and-runtime)
+[![Hugging Face checkpoints](https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Checkpoints-FFD21E?style=flat-square)](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final)
+[![Offline inference](https://img.shields.io/badge/Inference-Offline-5C2D91?style=flat-square)](#run-offline)
+
 ![Zalo AI Challenge 2026 — Track 1: LifeMate, Agentic AI cho khẩu lệnh âm thanh tiếng Việt](assets/lifemate-track-overview.png)
 
 Vietnamese speech to executable tool calls for **Track 1: LifeMate**. The submission combines two fine-tuned speech recognizers with a Qwen3.5-4B agent, then executes the selected actions through the organizer's simulator. Inference runs offline on one GPU.
