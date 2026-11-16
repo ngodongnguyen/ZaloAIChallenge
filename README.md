@@ -8,7 +8,7 @@ This repository also contains DataMate experiments and separate team-member pipe
 
 **Public leaderboard:** 68.52 for the Kaggle voting run; **68.44 for its Docker output**. These are recorded public scores, not private-test results. The packaged models total approximately **5.94B parameters**.
 
-[Pipeline](#pipeline) · [Results and runtime](#results-and-runtime) · [Run offline](#run-offline) · [Reproduce training](#reproduce-training) · [Repository guide](#repository-guide)
+[Pipeline](#pipeline) · [Checkpoints](#released-checkpoints-on-hugging-face) · [Results and runtime](#results-and-runtime) · [Run offline](#run-offline) · [Reproduce training](#reproduce-training) · [Repository guide](#repository-guide)
 
 ## Pipeline
 
@@ -53,6 +53,25 @@ Implementation: [`lifemate/pipeline.py`](kiet/notebook-kaggle/lifemate/docker-su
 The two adapters reuse one language model rather than loading three full models. Their delta representation reconstructs the corresponding SFT variants on top of the merged DPO weights.
 
 The submission uses **vLLM 0.32.0**, FP16, non-thinking generation, greedy decoding and a 16,384-token inference context. Training uses a maximum sequence length of 8,192. Seeds and runtime defaults are defined in [`pipeline.py`](kiet/notebook-kaggle/lifemate/docker-submit/code/lifemate/pipeline.py); exact base revisions and training seeds are listed in the [training guide](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md).
+
+## Released checkpoints on Hugging Face
+
+Our fine-tuned checkpoints are published in [SOH_12A7 LifeMate models](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final). The links below select the frozen `final` release.
+
+| Checkpoint | Download / browse | Role |
+| :--- | :--- | :--- |
+| PhoWhisper-large fine-tuned | [whisper_large_lifemate](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/whisper_large_lifemate) | Primary ASR, merged weights and tokenizer |
+| Gipformer 1.5 fine-tuned | [gipformer15_lifemate](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/gipformer15_lifemate) | Auxiliary ASR checkpoint |
+| Qwen SFT 046 | [sft046_ckpt-000610](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/lora/sft046_ckpt-000610) | Initial SFT adapter, warm start for subsequent training |
+| Qwen SFT 096 | [sft096_rename_ckpt-000494](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/lora/sft096_rename_ckpt-000494) | App/tool-renaming variant and voting member |
+| Qwen SFT 101 | [sft101_pmask_ckpt-000494](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/lora/sft101_pmask_ckpt-000494) | Parameter-renaming variant and voting member |
+| Qwen DPO 107 | [dpo107_ckpt-000083](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final/lora/dpo107_ckpt-000083) | Adapter merged into the submission's primary LLM |
+
+**Pinned model commit:** `ca31d098477c0ea130ab79852e88ccaf3ccf9110`.
+
+The Qwen downloads are training adapters (`adapter_state.pt` and `adapter_config.json`), not standalone merged language models. Follow the [merge and voting-adapter instructions](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md) to reconstruct the inference package.
+
+**Training intermediates:** [SOH_12A7 LifeMate data](https://huggingface.co/datasets/kietnehi1211/zac2026-soh12a7-lifemate-data/tree/final), pinned commit `e55bfaef35b9587e6ed828c817c9a60d49f6d47e`. This separate dataset contains TRAIN-derived transcripts and DPO pairs for reproduction.
 
 ## Results and runtime
 
