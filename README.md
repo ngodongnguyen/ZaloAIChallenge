@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0068FF,100:7C3AED&amp;height=140&amp;section=header&amp;text=SOH_12A7&amp;fontSize=38&amp;fontColor=FFFFFF" alt="SOH_12A7 — Zalo AI Challenge 2026" width="100%" />
+</p>
+
 # Zalo AI Challenge 2026 — SOH_12A7
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
@@ -8,6 +12,12 @@
 [![Hugging Face checkpoints](https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Checkpoints-FFD21E?style=flat-square)](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final)
 [![Offline inference](https://img.shields.io/badge/Inference-Offline-5C2D91?style=flat-square)](#run-offline)
 
+<p align="center">
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge">
+    <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&amp;pause=1400&amp;color=0068FF&amp;center=true&amp;vCenter=true&amp;width=700&amp;lines=LifeMate+%7C+Vietnamese+Voice+Agent;Listen+%E2%86%92+Plan+%E2%86%92+Call+Tools;SOH_12A7+%7C+Zalo+AI+Challenge+2026" alt="LifeMate — Vietnamese voice agent by SOH_12A7" />
+  </a>
+</p>
+
 ![Zalo AI Challenge 2026 — Track 1: LifeMate, Agentic AI cho khẩu lệnh âm thanh tiếng Việt](assets/lifemate-track-overview.png)
 
 Vietnamese speech to executable tool calls for **Track 1: LifeMate**. The submission combines two fine-tuned speech recognizers with a Qwen3.5-4B agent, then executes the selected actions through the organizer's simulator. Inference runs offline on one GPU.
@@ -17,6 +27,18 @@ This repository also contains DataMate experiments and separate team-member pipe
 **Public leaderboard:** 68.52 for the Kaggle voting run; **68.44 for its Docker output**. These are recorded public scores, not private-test results. The packaged models total approximately **5.94B parameters**.
 
 [Pipeline](#pipeline) · [Checkpoints](#released-checkpoints-on-hugging-face) · [Results and runtime](#results-and-runtime) · [Run offline](#run-offline) · [Reproduce training](#reproduce-training) · [Repository guide](#repository-guide)
+
+## 🛠 Tech Stack
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=python,pytorch,docker,git,linux" alt="Python, PyTorch, Docker, Git and Linux" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Serving-vLLM-7C3AED?style=flat-square" alt="vLLM serving" />
+  <img src="https://img.shields.io/badge/Training-SFT_%2B_DPO-0068FF?style=flat-square" alt="SFT and DPO training" />
+  <img src="https://img.shields.io/badge/Ensemble-LoRA_Voting-00B8D9?style=flat-square" alt="Step-level LoRA voting" />
+</p>
 
 ## Pipeline
 
@@ -195,3 +217,32 @@ The solution builds on PhoWhisper, Gipformer/icefall, Qwen3.5 and vLLM; model re
 Original source code and documentation contributed by SOH_12A7 are available under the [MIT License](LICENSE).
 
 Model weights and adapters, datasets, competition materials, images and third-party code retain their respective licenses and usage terms. The MIT license does not relicense these assets; check their original notices and model/dataset cards before reuse.
+
+
+## 🔗 Các tác giả & Tài khoản GitHub
+
+<p align="center">
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=ngodongnguyen/ZaloAIChallenge" alt="GitHub contributors to ZaloAIChallenge" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/graphs/contributors">Xem các tài khoản đóng góp mã nguồn trên GitHub</a>
+</p>
+
+## ⭐ Theo dõi dự án
+
+<p align="center">
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/stargazers"><img src="https://img.shields.io/github/stars/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=yellow" alt="Repository stars" /></a>
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/forks"><img src="https://img.shields.io/github/forks/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=orange" alt="Repository forks" /></a>
+  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/issues"><img src="https://img.shields.io/github/issues/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=red" alt="Open issues" /></a>
+</p>
+
+<p align="center">
+  <i>Thank you for exploring LifeMate. Give the repository a ⭐ if you find it useful.</i>
+</p>
+
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0068FF,100:7C3AED&amp;height=90&amp;section=footer" alt="LifeMate footer" width="100%" />
+</p>
