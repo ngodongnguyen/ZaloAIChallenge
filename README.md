@@ -1,64 +1,161 @@
-# ZaloAIChallenge – LifeMate (Team SOH_12A7)
+# Zalo AI Challenge 2026 — SOH_12A7
 
-Vietnamese voice assistant that turns spoken requests into tool calls. Zalo AI Challenge 2026, Track 1 (LifeMate).
-Each sample goes through **ASR → LLM agent → tool calls on the sample's `ToolEnv`**, fully offline on one GPU.
+Vietnamese speech to executable tool calls for **Track 1: LifeMate**. The submission combines two fine-tuned speech recognizers with a Qwen3.5-4B agent, then executes the selected actions through the organizer's simulator. Inference runs offline on one GPU.
+
+This repository also contains DataMate experiments and separate team-member pipelines. The solution described below is the LifeMate submission under [`kiet/notebook-kaggle/lifemate/docker-submit/`](kiet/notebook-kaggle/lifemate/docker-submit/).
+
+**Public leaderboard:** 68.52 for the Kaggle voting run; **68.44 for its Docker output**. These are recorded public scores, not private-test results. The packaged models total approximately **5.94B parameters**.
+
+[Pipeline](#pipeline) · [Results and runtime](#results-and-runtime) · [Run offline](#run-offline) · [Reproduce training](#reproduce-training) · [Repository guide](#repository-guide)
 
 ## Pipeline
 
+```text
+Current request audio + audio from conversation history
+    │
+    ├── PhoWhisper-large, fine-tuned with LoRA and merged
+    └── Gipformer 1.5, fine-tuned Zipformer RNN-T
+              │
+              ▼
+    Whisper transcript + Gipformer disagreement hints
+              │
+              ▼
+    Qwen3.5-4B: SFT → DPO, merged weights
+      + two SFT LoRA variants voting at each agent step
+              │
+              ▼
+    Normalize time arguments → validate → execute
+              │
+              ▼
+    One ToolEnv per request → submission.jsonl
 ```
-audio (current turn + history turns)
-  ├─ PhoWhisper-large (LoRA fine-tuned, beam 5, prompted with profile names and tool results)
-  └─ Gipformer (fine-tuned Zipformer RNN-T, modified beam search)
-        └─ merged into one text: Whisper is primary, Gipformer's disagreements are appended as `[ASR 2: …]`
-  → Qwen3.5-4B agent (LoRA SFT + DPO, merged), at most 8 steps, one JSON action per step
-        (tool call | sys.ask_missing_info | done), 3-way vote between the merged model and 2 LoRA variants
-  → time-argument normalizer (fixed rules, no learning)
-  → env.validate → env.call on a single ToolEnv per sample
-  → submission.jsonl  {id, tool_calls, state_hash, time}
+
+**Speech recognition.** PhoWhisper-large uses beam search with profile names, names from tool results and earlier transcripts as context. Gipformer uses modified beam search. Whisper supplies the primary text; differing Gipformer spans are appended as `[ASR 2: …]`, allowing the agent to resolve ambiguity from context.
+
+**Agent decisions.** The prompt includes the available tool catalog, user profile, conversation history and results of earlier calls. Each of at most eight steps produces one JSON action: a tool call, `sys.ask_missing_info`, or `{"done": true}`. The merged DPO model and two SFT variants propose actions on the same prompt. Voting compares tool names and normalized arguments; ties keep the merged model's proposal. Only the selected action is executed.
+
+**Execution.** A fixed normalizer adjusts time arguments using the request and previously observed tool results. Calls pass through `env.validate` before `env.call`. All voters share the sample's single `ToolEnv`; the pipeline does not inspect environment files directly. A 24-second agent budget leaves room within the 30-second sample limit, but is checked between steps rather than acting as a hard process timeout.
+
+Implementation: [`lifemate/pipeline.py`](kiet/notebook-kaggle/lifemate/docker-submit/code/lifemate/pipeline.py), [`lifemate/asr_engine.py`](kiet/notebook-kaggle/lifemate/docker-submit/code/lifemate/asr_engine.py), [`lmlib/agent.py`](kiet/notebook-kaggle/lifemate/docker-submit/code/lmlib/agent.py).
+
+## Models and serving
+
+| Component | Base model | Adaptation | Parameters in package |
+| :--- | :--- | :--- | ---: |
+| Primary ASR | `vinai/PhoWhisper-large` | LoRA r32/α64 on 5,036 training audios, merged | 1.543B |
+| Auxiliary ASR | Gipformer 1.5, Zipformer RNN-T | Continued training on the training audios | 0.070B |
+| Agent | `Qwen/Qwen3.5-4B`, language component | LoRA r16 SFT followed by DPO, merged; vision and MTP removed | 4.206B |
+| Two voting adapters | SFT variants 096 and 101 | Differences relative to merged model 107, stored at rank 32 | 0.122B |
+| **Total, rounded** | | | **5.94B** |
+
+The two adapters reuse one language model rather than loading three full models. Their delta representation reconstructs the corresponding SFT variants on top of the merged DPO weights.
+
+The submission uses **vLLM 0.32.0**, FP16, non-thinking generation, greedy decoding and a 16,384-token inference context. Training uses a maximum sequence length of 8,192. Seeds and runtime defaults are defined in [`pipeline.py`](kiet/notebook-kaggle/lifemate/docker-submit/code/lifemate/pipeline.py); exact base revisions and training seeds are listed in the [training guide](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md).
+
+## Results and runtime
+
+| Artifact | Public leaderboard | Evidence |
+| :--- | ---: | :--- |
+| Step-level LoRA voting, Kaggle run `lm-B-116` | **68.52** | Recorded leaderboard submission |
+| Docker voting output, run `lm-D-121` | **68.44** | Recorded leaderboard submission of Docker predictions |
+
+The final packaged image was also tested on all **634 public samples** on an **RTX 3090 24 GB**:
+
+| Measurement | Final image run |
+| :--- | ---: |
+| Mean sample time, including ASR | 8.1 s |
+| p99 sample time | 17.4 s |
+| Slowest sample | 22.3 s |
+| Execution errors | 0 |
+| Peak GPU memory | 22.6 GB |
+| Final-state hashes matching the Kaggle voting run | 632 / 634 |
+
+These are historical measurements recorded in the [experiment log](kiet/.vscode/history_plan/lifemate.md), not a fresh benchmark. The 68.44 leaderboard file and the final image verification run are separate artifacts; no new leaderboard score is inferred for the latter. Model loading is measured separately from sample inference.
+
+The target grading hardware is **one NVIDIA A30 24 GB, 16 CPU cores and 64 GB RAM**. The RTX 3090 measurements are a proxy; they do not establish A30 latency. Fixed seeds and greedy generation also do not guarantee identical outputs across hardware or serving configurations.
+
+## Run offline
+
+Use Linux with Docker, NVIDIA Container Toolkit and a compatible NVIDIA driver. The submission image uses CUDA 13.2 and must already contain the fine-tuned models, tokenizers and required third-party code. A source checkout alone does not contain the model weights.
+
+Given the prepared image `zac2026-soh_12a7:v1`, mount a parent directory containing the organizer's split:
+
+```text
+/path/to/test-data/
+└── private_test/
+    ├── private_test.jsonl
+    ├── private_test_tools_catalog.json
+    ├── audio/
+    ├── zaic_tools/
+    └── ... organizer-provided split files
 ```
 
-| Component | Base model | Fine-tuning | Params |
-|---|---|---|---:|
-| ASR 1 | `vinai/PhoWhisper-large` | LoRA r32 on the 5036 train audios, merged | 1.543B |
-| ASR 2 | Gipformer (Zipformer RNN-T, icefall) | continued training on the train audios | 0.070B |
-| LLM | `Qwen/Qwen3.5-4B` (language part only) | LoRA r16: SFT then DPO, merged | 4.206B |
-| Vote LoRAs | two LoRA variants of the LLM | SFT variants, stored as deltas, rank 32 | 0.122B |
-| **Total** | | | **5.94B** (< 6B) |
+The split is discovered through `<split>/<split>_tools_catalog.json`. Its own `zaic_tools` package is imported from the read-only data mount.
 
-## What made the difference
-- **Training transcripts with real ASR errors.** Gipformer is trained in 5 folds and transcribes audio it has not seen, so the LLM learns on text that looks like inference-time text.
-- **Step-level SFT.** Every step of a gold trajectory is one example (inference-style prompt plus real simulator tool results, target is the next JSON call), with history turns added and catalog augmentation (shuffled or dropped apps, shuffled tool results, renamed apps and tools in 30% of samples).
-- **DPO on the model's own mistakes.** 1321 pairs, the gold call is chosen and a wrong sampled call is rejected.
-
-## Repository layout
-| Path | Content |
-|---|---|
-| `kiet/notebook-kaggle/lifemate/` | LifeMate experiments, one folder per Kaggle notebook (ASR fine-tuning, SFT, DPO, voting, ablations) |
-| `kiet/notebook-kaggle/lifemate/docker-submit/` | Final Docker submission: `code/` (`predict.sh`, `predict.py`, `predict_notebook.ipynb`, `start_jupyter.sh`, `lifemate/`, `lmlib/`, `training_code/`), `build/`, `vast/` (GPU rental and setup scripts) |
-| `kiet/notebook-kaggle/datamate/` | Track 2 (DataMate) experiments |
-| `kiet/synthetic-data-llm-generate/`, `kiet/synthetic-data-tts/` | Synthetic data generation (LLM-written samples, TTS audio) |
-| `kiet/DOCKER_RUNBOOK_LIFEMATE.md` | Build → submit → private-test runbook |
-| `kiet/question-zaic-2026/` | Official organizer FAQ |
-| `khai/` | Another member's LifeMate pipeline (Gipformer ASR + Qwen3.5-4B, offline Docker) |
-| `docs/` | Competition notes and experiment logs of the `khai/` pipeline |
-| `src/`, `train/`, `scripts/` | Code of the `khai/` pipeline |
-
-## Run the submission
 ```bash
-bash /code/predict.sh                       # reads /data/<split>, writes /result/submission.jsonl
-bash /code/start_jupyter.sh                 # port 9777, then run predict_notebook.ipynb → /result/jupyter_submission.jsonl
+mkdir -p result
+
+docker run --rm --gpus all --network none \
+  -v /path/to/test-data:/data:ro \
+  -v "$PWD/result:/result" \
+  zac2026-soh_12a7:v1 bash /code/predict.sh
 ```
-In the container, the organizers mount the split under `/data/<split>:ro` and `zaic_tools` is imported from there.
 
-## Training
-Order of runs, data and download URLs are in
-[`kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md`](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md).
-Notebooks are meant for Kaggle (2× T4, Internet On) and read inputs from `/kaggle/input/...`.
+Output: `result/submission.jsonl`. Each line contains `id`, `tool_calls`, `state_hash` and `time` in milliseconds. Timing includes the sample's ASR and agent execution; model loading is printed separately to stdout.
 
-## Rules we follow
-- Only the organizers' train set is used for training. Public test questions, audio, catalogs, states and simulators are never used to train, generate data or write rules.
-- Single `ToolEnv` per sample, no direct reading of `<split>_environment/`, only tool calls.
-- Open-source models released before 2026-10-26 with commercial-friendly licenses; total parameters under 6B.
-- Offline inference, greedy decoding, fixed seeds; 30 s per sample including ASR.
-- The Docker image contains fine-tuned weights only, never the base models.
-- This repo holds competition data and must stay private.
+For the notebook entry point, start the same image with local access to Jupyter:
+
+```bash
+docker run --rm --gpus all \
+  -p 127.0.0.1:9777:9777 \
+  -v /path/to/test-data:/data:ro \
+  -v "$PWD/result:/result" \
+  zac2026-soh_12a7:v1 bash /code/start_jupyter.sh
+```
+
+Open `http://localhost:9777`, use token `zac2026`, and Run All in `/code/predict_notebook.ipynb`. This entry point writes `result/jupyter_submission.jsonl` through the shared inference pipeline. Jupyter needs only the published local port for browser access; inference uses the bundled artifacts and requires no Internet connection. The CLI command above additionally disables the container network.
+
+For image preparation and packaging, follow the [Docker runbook](kiet/DOCKER_RUNBOOK_LIFEMATE.md) and the submission [Dockerfile](kiet/notebook-kaggle/lifemate/docker-submit/Dockerfile). Use that directory as the build context; the root Dockerfile belongs to a separate pipeline. Model preparation requires the checkpoint layout expected by [`build/prepare_models.sh`](kiet/notebook-kaggle/lifemate/docker-submit/build/prepare_models.sh).
+
+## Reproduce training
+
+The [complete training guide](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/README.md) contains the numbered notebooks and scripts, input/output dependencies, hyperparameters, seeds, artifact checksums and download URLs. It is the reference for reproducing the submitted weights.
+
+| Phase | Method | Result |
+| :--- | :--- | :--- |
+| ASR adaptation | Fine-tune PhoWhisper-large and Gipformer on organizer TRAIN audio | Two adapted recognizers |
+| Out-of-fold transcription | Train Gipformer in five folds and transcribe held-out audio; construct the noisy transcript cache | Realistic ASR errors for LLM training |
+| Initial SFT | Replay labeled TRAIN trajectories; supervise the next JSON decision at each step | Initial Qwen adapter 046 |
+| Robustness SFT | Add history decisions, shuffle/drop catalog apps, shuffle tool results, rename apps/tools; train a parameter-renaming variant | SFT adapters 096 and 101 |
+| Preference training | Generate candidate decisions on TRAIN prompts; pair gold decisions with wrong sampled calls | 1,321 DPO pairs; model 107 |
+| Packaging | Merge model 107; express 096 and 101 as delta adapters for step-level voting | Offline inference weights |
+
+The release recipe uses **1,545 TRAIN samples and 5,036 audio files**. Its examples come from organizer labels, simulator replay, transcript noise and augmentation; the recipe does not use externally generated LLM/API examples. Other synthetic-data experiments in this repository are separate from this release recipe.
+
+Training notebooks target **Kaggle, 2× T4 16 GB, Internet On**, with inputs under `/kaggle/input/...`. Some LLM stages require two sessions with checkpoint resume. Follow the guide's dependency order; the voting-adapter step needs the SFT variants and the DPO checkpoint before model preparation can finish.
+
+The guide links the released **training data** and **model artifacts**, with the `final` tag and recorded commit IDs. The organizer's original dataset is obtained separately through the competition's authorized access. Use the pinned artifacts and validate the listed checksums when reproducing a stage.
+
+## Repository guide
+
+| Path | Purpose |
+| :--- | :--- |
+| [`kiet/notebook-kaggle/lifemate/docker-submit/code/`](kiet/notebook-kaggle/lifemate/docker-submit/code/) | Submission inference, notebook entry point and solution README |
+| [`…/code/training_code/`](kiet/notebook-kaggle/lifemate/docker-submit/code/training_code/) | Numbered reproduction notebooks and scripts |
+| [`…/docker-submit/build/`](kiet/notebook-kaggle/lifemate/docker-submit/build/) | Merge adapters and prepare packaged models |
+| [`kiet/notebook-kaggle/lifemate/`](kiet/notebook-kaggle/lifemate/) | LifeMate ASR, SFT, DPO, voting and ablation experiments |
+| [`kiet/notebook-kaggle/datamate/`](kiet/notebook-kaggle/datamate/) | Track 2: DataMate experiments |
+| [`kiet/.vscode/history_plan/lifemate.md`](kiet/.vscode/history_plan/lifemate.md) | Run history, leaderboard records and runtime ablations |
+| [`khai/`](khai/) and root `src/`, `train/`, `scripts/` | Separate LifeMate implementation; do not mix its configuration with the submission above |
+| [`docs/`](docs/) | Notes and experiment records for the root pipeline |
+
+## Data and execution boundaries
+
+- Training and augmentation use organizer TRAIN data. Public/private test content is excluded from the release's training and data-generation stages.
+- Each sample uses exactly one `ToolEnv`. State changes occur through tool calls; environment files are not read directly by the agent.
+- Inference uses local fine-tuned weights and makes no external API calls. Base models are used during preparation and are not separately bundled in the final image.
+- Competition data remains subject to the organizer's access and usage terms. Access to this source repository does not grant permission to redistribute the data.
+
+## References
+
+The solution builds on PhoWhisper, Gipformer/icefall, Qwen3.5 and vLLM; model revisions are recorded in the training guide. README organization was informed by [Datyth/Lifemate-Challenge](https://github.com/Datyth/Lifemate-Challenge). The architecture, results and reproduction instructions here describe SOH_12A7's own submission.
