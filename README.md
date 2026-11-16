@@ -1,5 +1,6 @@
 # Zalo AI Challenge 2026 — SOH_12A7
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 [![Zalo AI Challenge 2026](https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square)](#zalo-ai-challenge-2026--soh_12a7)
 [![Track 1: LifeMate](https://img.shields.io/badge/Track_1-LifeMate-00B8D9?style=flat-square)](#pipeline)
 [![Public LB: 68.52](https://img.shields.io/badge/Public_LB-68.52-brightgreen?style=flat-square)](#results-and-runtime)
@@ -187,3 +188,10 @@ The guide links the released **training data** and **model artifacts**, with the
 ## References
 
 The solution builds on PhoWhisper, Gipformer/icefall, Qwen3.5 and vLLM; model revisions are recorded in the training guide. README organization was informed by [Datyth/Lifemate-Challenge](https://github.com/Datyth/Lifemate-Challenge). The architecture, results and reproduction instructions here describe SOH_12A7's own submission.
+
+
+## License
+
+Original source code and documentation contributed by SOH_12A7 are available under the [MIT License](LICENSE).
+
+Model weights and adapters, datasets, competition materials, images and third-party code retain their respective licenses and usage terms. The MIT license does not relicense these assets; check their original notices and model/dataset cards before reuse.
