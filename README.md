@@ -216,20 +216,3 @@ The solution builds on PhoWhisper, Gipformer/icefall, Qwen3.5 and vLLM; model re
 Original source code and documentation contributed by SOH_12A7 are available under the [MIT License](LICENSE).
 
 Model weights and adapters, datasets, competition materials, images and third-party code retain their respective licenses and usage terms. The MIT license does not relicense these assets; check their original notices and model/dataset cards before reuse.
-
-
-## ⭐ Theo dõi dự án
-
-<p align="center">
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/stargazers"><img src="https://img.shields.io/github/stars/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=yellow" alt="Repository stars" /></a>
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/forks"><img src="https://img.shields.io/github/forks/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=orange" alt="Repository forks" /></a>
-  <a href="https://github.com/ngodongnguyen/ZaloAIChallenge/issues"><img src="https://img.shields.io/github/issues/ngodongnguyen/ZaloAIChallenge?style=for-the-badge&amp;color=red" alt="Open issues" /></a>
-</p>
-
-<p align="center">
-  <i>Thank you for exploring LifeMate. Give the repository a ⭐ if you find it useful.</i>
-</p>
-
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0068FF,100:7C3AED&amp;height=90&amp;section=footer" alt="LifeMate footer" width="100%" />
-</p>
