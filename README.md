@@ -4,13 +4,15 @@
 
 # Zalo AI Challenge 2026 — SOH_12A7
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Zalo AI Challenge 2026](https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square)](#zalo-ai-challenge-2026--soh_12a7)
-[![Track 1: LifeMate](https://img.shields.io/badge/Track_1-LifeMate-00B8D9?style=flat-square)](#pipeline)
-[![Public LB: 68.52](https://img.shields.io/badge/Public_LB-68.52-brightgreen?style=flat-square)](#results-and-runtime)
-[![Docker LB: 68.44](https://img.shields.io/badge/Docker_LB-68.44-blue?style=flat-square)](#results-and-runtime)
-[![Hugging Face checkpoints](https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Checkpoints-FFD21E?style=flat-square)](https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final)
-[![Offline inference](https://img.shields.io/badge/Inference-Offline-5C2D91?style=flat-square)](#run-offline)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License: MIT" /></a>
+  <a href="#zalo-ai-challenge-2026--soh_12a7"><img src="https://img.shields.io/badge/Zalo_AI_Challenge-2026-0068FF?style=flat-square" alt="Zalo AI Challenge 2026" /></a>
+  <a href="#pipeline"><img src="https://img.shields.io/badge/Track_1-LifeMate-00B8D9?style=flat-square" alt="Track 1: LifeMate" /></a>
+  <a href="#results-and-runtime"><img src="https://img.shields.io/badge/Public_LB-68.52-brightgreen?style=flat-square" alt="Public LB: 68.52" /></a>
+  <a href="#results-and-runtime"><img src="https://img.shields.io/badge/Docker_LB-68.44-blue?style=flat-square" alt="Docker LB: 68.44" /></a>
+  <a href="https://huggingface.co/kietnehi1211/zac2026-soh12a7-lifemate-models/tree/final"><img src="https://img.shields.io/badge/%F0%9F%A4%97_Hugging_Face-Checkpoints-FFD21E?style=flat-square" alt="Hugging Face checkpoints" /></a>
+  <a href="#run-offline"><img src="https://img.shields.io/badge/Inference-Offline-5C2D91?style=flat-square" alt="Offline inference" /></a>
+</p>
 
 <p align="center">
   <a href="https://github.com/ngodongnguyen/ZaloAIChallenge">
